@@ -1,93 +1,86 @@
-import Link from "next/link"
+import Image from "next/image";
+import Link from "next/link";
 
 export default function Footer() {
   return (
-    <footer className="bg-gray-900 text-gray-300 py-12 md:py-16 px-4 sm:px-6 lg:px-8">
+    <footer className="bg-white text-gray-700 py-10 px-4 sm:px-6 lg:px-8 border-t border-gray-200">
       <div className="max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+        {/* Grid layout */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-10 mb-10">
           {/* Brand */}
           <div>
-            <div className="flex items-center gap-2 mb-4">
-              <div className="w-8 h-8 bg-orange-600 rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-sm">TR</span>
-              </div>
-              <span className="font-bold text-lg text-white">TrueRate</span>
+            <div className="h-fit w-[120px] mb-4">
+              <Image
+                src="/true_rate_assets/logo.png"
+                width={500}
+                height={400}
+                alt="TrueRate"
+                className="w-full h-auto"
+              />
             </div>
-            <p className="text-sm text-gray-400">Your interchange optimization engine for better payment processing.</p>
+            <p className="text-sm text-gray-600 leading-relaxed max-w-xs">
+              TrueRate analyzes every transaction to reveal missed data, late
+              captures, and compliance gaps that drive up your card fees.
+            </p>
           </div>
 
-          {/* Product */}
+          {/* Quick Links */}
           <div>
-            <h4 className="font-semibold text-white mb-4">Product</h4>
+            <h4 className="font-semibold text-gray-900 mb-4">Quick Links</h4>
             <ul className="space-y-2 text-sm">
-              <li>
-                <Link href="#" className="hover:text-orange-600 transition">
-                  Features
-                </Link>
-              </li>
-              <li>
-                <Link href="#" className="hover:text-orange-600 transition">
-                  Pricing
-                </Link>
-              </li>
-              <li>
-                <Link href="#" className="hover:text-orange-600 transition">
-                  Security
-                </Link>
-              </li>
+              {["How it works", "Pricing Plans", "CEDP Compliance", "FAQ", "Solutions"].map(
+                (item, i) => (
+                  <li key={i}>
+                    <Link href="#" className="hover:text-accent transition">
+                      {item}
+                    </Link>
+                  </li>
+                )
+              )}
             </ul>
           </div>
 
-          {/* Company */}
+          {/* Resources */}
           <div>
-            <h4 className="font-semibold text-white mb-4">Company</h4>
+            <h4 className="font-semibold text-gray-900 mb-4">Resources</h4>
             <ul className="space-y-2 text-sm">
-              <li>
-                <Link href="#" className="hover:text-orange-600 transition">
-                  About
-                </Link>
-              </li>
-              <li>
-                <Link href="#" className="hover:text-orange-600 transition">
-                  Blog
-                </Link>
-              </li>
-              <li>
-                <Link href="#" className="hover:text-orange-600 transition">
-                  Contact
-                </Link>
-              </li>
+              {["Help Center", "Documentation"].map((item, i) => (
+                <li key={i}>
+                  <Link href="#" className="hover:text-accent transition">
+                    {item}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
           {/* Legal */}
           <div>
-            <h4 className="font-semibold text-white mb-4">Legal</h4>
+            <h4 className="font-semibold text-gray-900 mb-4">Legal</h4>
             <ul className="space-y-2 text-sm">
-              <li>
-                <Link href="#" className="hover:text-orange-600 transition">
-                  Privacy Policy
-                </Link>
-              </li>
-              <li>
-                <Link href="#" className="hover:text-orange-600 transition">
-                  Terms of Service
-                </Link>
-              </li>
-              <li>
-                <Link href="#" className="hover:text-orange-600 transition">
-                  Cookie Policy
-                </Link>
-              </li>
+              {[
+                "About Us",
+                "Terms & Conditions",
+                "Contact Us",
+                "Privacy Policy",
+              ].map((item, i) => (
+                <li key={i}>
+                  <Link href="#" className="hover:text-accent transition">
+                    {item}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
         </div>
 
         {/* Divider */}
-        <div className="border-t border-gray-800 pt-8">
-          <p className="text-center text-sm text-gray-400">© 2025 TrueRate. All rights reserved.</p>
+        <div className="border-t border-gray-300 pt-6 text-center md:text-left">
+          <p className="text-sm text-gray-500">
+            © TrueNorth Analytics, LLC. All rights reserved.
+          </p>
         </div>
       </div>
     </footer>
-  )
+  );
 }

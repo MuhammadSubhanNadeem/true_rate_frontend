@@ -27,7 +27,7 @@ export default function HowItWorks() {
   ]
 
   return (
-    <section className="py-16 md:py-24 px-4 sm:px-6 lg:px-8 bg-foreground border-t-4 border-none border-b-4">
+    <section className="py-16 md:py-24 px-3 sm:px-5 lg:px-7 bg-foreground border-t-4 border-none border-b-4">
       <div className="max-w-7xl mx-auto">
         <h2 className="text-center text-2xl md:text-3xl font-bold text-gray-900 mb-12">How It Works</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">

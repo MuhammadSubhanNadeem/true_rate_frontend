@@ -9,7 +9,7 @@ export default function PaymentProcessors() {
   ];
 
   return (
-    <section className="py-16 md:py-24 px-4 sm:px-6 lg:px-8 bg-white">
+    <section className="py-16 md:py-24 px-3 sm:px-5 lg:px-7 bg-white">
       <div className="max-w-7xl mx-auto">
         <h2 className="text-center text-2xl md:text-3xl font-bold text-gray-900 mb-12">
           Works With Any Payment Processor
@@ -18,7 +18,7 @@ export default function PaymentProcessors() {
           {processors.map((processor) => (
             <div
               key={processor.name}
-              className="flex flex-col items-center justify-center p-6 md:p-8 bg-white rounded-xl shadow-md shadow-accent/30 hover:border-orange-400 transition gap-5"
+              className="flex flex-col items-center justify-center p-6 md:p-8 bg-white rounded-xl shadow-sm shadow-accent/30 hover:shadow-md transition-all gap-5"
             >
               <div className="w-[120px] h-[120px]">
                 <Image

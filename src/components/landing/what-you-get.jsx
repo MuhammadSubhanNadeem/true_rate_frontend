@@ -25,7 +25,7 @@ export default function WhatYouGet() {
   ];
 
   return (
-    <section className="py-16 md:py-24 px-4 sm:px-6 lg:px-8 bg-white">
+    <section className="py-16 md:py-24 px-3 sm:px-5 lg:px-7 bg-white">
       <div className="max-w-7xl mx-auto">
         <h2 className="text-center text-2xl md:text-3xl font-bold text-gray-900 mb-12">
           What You'll See Each Month
