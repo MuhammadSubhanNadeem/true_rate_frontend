@@ -11,7 +11,7 @@ export default function TypicalFindings() {
   ]
 
   return (
-    <section className="py-16 md:py-24 px-3 sm:px-5 lg:px-7 bg-white">
+    <section className="py-16 md:py-24 px-3 sm:px-5 lg:px-7 bg-foreground">
       <div className="max-w-7xl mx-auto">
         <h2 className="text-center text-2xl md:text-3xl font-bold text-gray-900 mb-4">Typical Findings</h2>
         <p className="text-start text-gray-800 font-semibold mb-6 text-base md:text-lg">Common patterns we identify:</p>

@@ -1,7 +1,12 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 export default function Footer() {
+  const pathname = usePathname();
+
   return (
     <footer className="bg-white text-gray-700 py-10 px-4 sm:px-6 lg:px-8 border-t border-gray-200">
       <div className="max-w-7xl mx-auto">
@@ -28,15 +33,39 @@ export default function Footer() {
           <div>
             <h4 className="font-semibold text-gray-900 mb-4">Quick Links</h4>
             <ul className="space-y-2 text-sm">
-              {["How it works", "Pricing Plans", "CEDP Compliance", "FAQ", "Solutions"].map(
-                (item, i) => (
+              {[
+                "How it works",
+                "Pricing Plans",
+                "CEDP Compliance",
+                "FAQ",
+                "Solutions",
+              ].map((item, i) => {
+                const href =
+                  item === "CEDP Compliance"
+                    ? "/compliance"
+                    : item === "Solutions"
+                    ? "/solutions"
+                    : item === "Pricing Plans"
+                    ? "/pricing"
+                    : item === "FAQ"
+                    ? "/faq"
+                    : "";
+
+                const isActive = pathname === href;
+
+                return (
                   <li key={i}>
-                    <Link href="#" className="hover:text-accent transition">
+                    <Link
+                      href={href}
+                      className={`hover:text-accent transition ${
+                        isActive ? "text-accent" : ""
+                      }`}
+                    >
                       {item}
                     </Link>
                   </li>
-                )
-              )}
+                );
+              })}
             </ul>
           </div>
 
@@ -46,7 +75,12 @@ export default function Footer() {
             <ul className="space-y-2 text-sm">
               {["Help Center", "Documentation"].map((item, i) => (
                 <li key={i}>
-                  <Link href="#" className="hover:text-accent transition">
+                  <Link
+                    href="#"
+                    className={`hover:text-accent transition ${
+                      pathname === "#" ? "text-accent" : ""
+                    }`}
+                  >
                     {item}
                   </Link>
                 </li>
@@ -63,13 +97,23 @@ export default function Footer() {
                 "Terms & Conditions",
                 "Contact Us",
                 "Privacy Policy",
-              ].map((item, i) => (
-                <li key={i}>
-                  <Link href="#" className="hover:text-accent transition">
-                    {item}
-                  </Link>
-                </li>
-              ))}
+              ].map((item, i) => {
+                const href = item === "Contact Us" ? "/contact" : "#";
+                const isActive = pathname === href;
+
+                return (
+                  <li key={i}>
+                    <Link
+                      href={href}
+                      className={`hover:text-accent transition ${
+                        isActive ? "text-accent" : ""
+                      }`}
+                    >
+                      {item}
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         </div>

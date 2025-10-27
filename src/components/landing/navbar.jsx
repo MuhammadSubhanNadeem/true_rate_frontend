@@ -4,12 +4,13 @@ import { useState } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
-
+  const pathname = usePathname();
   return (
-    <nav className="sticky top-0 z-50 bg-white border-b border-gray-100 shadow-sm">
+    <nav className="sticky top-0 z-50 bg-white shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-[72px] md:h-[80px]">
           {/* Logo */}
@@ -34,27 +35,54 @@ export default function Navbar() {
               "Pricing",
               "FAQ",
               "Contact",
-            ].map((item, i) => (
-              <Link
-                key={i}
-                href="#"
-                className="text-gray-700 hover:text-orange-600 text-[13px] md:text-sm font-medium transition"
-              >
-                {item}
-              </Link>
-            ))}
+            ].map((item, i) => {
+              // determine href based on item name
+              const href =
+                item === "Contact"
+                  ? "/contact"
+                  : item === "CEDP Compliance"
+                  ? "/compliance"
+                  : item === "Solutions"
+                  ? "/solutions"
+                  : item === "Pricing"
+                  ? "/pricing"
+                  : item === "FAQ"
+                  ? "/faq"
+                  : "#";
+
+              // check if current route matches href
+              const isActive = pathname === href;
+
+              return (
+                <Link
+                  key={i}
+                  href={href}
+                  className={`relative hover:text-accent text-[13px] md:text-sm font-medium transition ${
+                    isActive ? "text-accent" : "text-gray-700"
+                  }`}
+                >
+                  {item}
+                </Link>
+              );
+            })}
           </div>
 
           {/* Right Section (Buttons + Menu icon) */}
           <div className="flex items-center gap-3">
             {/* Buttons visible until 850px */}
-            <div className="hidden sm:flex items-center gap-3 [@media(min-width:850px)]:flex">
-              <button className="font-semibold common_button_style_to_r bg-clip-text text-transparent cursor-pointer">
+            <div className="hidden sm:flex items-center gap-5 [@media(min-width:850px)]:flex">
+              <Link
+                href="/signin"
+                className="font-semibold common_button_style_to_r bg-clip-text text-transparent cursor-pointer"
+              >
                 Sign In
-              </button>
-              <button className="common_button_style_to_r px-5 cursor-pointer">
+              </Link>
+              <Link
+                href="/signup"
+                className="common_button_style_to_r px-5 cursor-pointer"
+              >
                 Get Started
-              </button>
+              </Link>
             </div>
 
             {/* Mobile Menu Button */}
@@ -85,7 +113,7 @@ export default function Navbar() {
             ].map((item, i) => (
               <Link
                 key={i}
-                href="#"
+                href={item === "Contact" ? "/contact" : "#"}
                 className="block text-gray-700 hover:text-orange-600 text-sm font-medium px-2 py-2 transition"
               >
                 {item}
@@ -94,12 +122,18 @@ export default function Navbar() {
 
             {/* Buttons for small screens */}
             <div className="flex flex-col sm:hidden gap-5 py-3 px-2">
-              <button className="font-semibold common_button_style_to_r bg-clip-text text-transparent cursor-pointer w-full text-center">
+              <Link
+                href="/signin"
+                className="font-semibold common_button_style_to_r bg-clip-text text-transparent cursor-pointer w-full text-center"
+              >
                 Sign In
-              </button>
-              <button className="common_button_style_to_r px-4 w-full">
+              </Link>
+              <Link
+                href="/signup"
+                className="common_button_style_to_r px-4 w-full"
+              >
                 Get Started
-              </button>
+              </Link>
             </div>
           </div>
         </div>
