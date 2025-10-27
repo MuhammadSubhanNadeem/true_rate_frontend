@@ -74,7 +74,7 @@ export default function MoRPlatforms() {
           {/* Right Illustration */}
           <div className="flex justify-center items-center">
             <Image
-              src="/true_rate_assets/assets/mor.png"
+              src="/true_rate_assets/Assets/mor.png"
               width={500}
               height={500}
               alt="MoR Platform Illustration"

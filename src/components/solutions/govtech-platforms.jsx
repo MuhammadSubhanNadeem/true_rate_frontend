@@ -89,7 +89,7 @@ export default function GovTechPlatforms() {
           {/* Right Illustration */}
           <div className="flex justify-center items-center">
             <Image
-              src="/true_rate_assets/assets/govTech.png"
+              src="/true_rate_assets/Assets/govTech.png"
               width={500}
               height={500}
               alt="GovTech Platforms"

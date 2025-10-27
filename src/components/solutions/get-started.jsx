@@ -5,14 +5,14 @@ export default function GetStarted() {
     <section className="relative w-full bg-[#994611] py-16 px-4 sm:px-6 lg:px-8 overflow-hidden">
       {/* Background pattern */}
       <Image
-        src="/true_rate_assets/assets/left_cards.png"
+        src="/true_rate_assets/Assets/left_cards.png"
         width={650}
         height={650}
         alt="Compliance"
         className="absolute w-[350px] h-[350px] lg:w-[500px] lg:h-[500px] xl:w-[650px] xl:h-[650px] left-0 top-2/4 -translate-x-[39%] -translate-y-[48%]"
       />
       <Image
-        src="/true_rate_assets/assets/right_cards.png"
+        src="/true_rate_assets/Assets/right_cards.png"
         width={650}
         height={650}
         alt="Compliance"
@@ -31,7 +31,7 @@ export default function GetStarted() {
           <div className="flex flex-col items-center text-center">
             <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center mb-6">
               <Image
-                src="/true_rate_assets/assets/stripe.svg"
+                src="/true_rate_assets/Assets/stripe.svg"
                 width={70}
                 height={70}
                 alt="Compliance"
@@ -50,7 +50,7 @@ export default function GetStarted() {
           <div className="flex flex-col items-center text-center">
             <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center mb-6">
               <Image
-                src="/true_rate_assets/assets/enterprise.svg"
+                src="/true_rate_assets/Assets/enterprise.svg"
                 width={60}
                 height={60}
                 alt="Compliance"
@@ -69,7 +69,7 @@ export default function GetStarted() {
           <div className="flex flex-col items-center text-center">
             <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center mb-6">
               <Image
-                src="/true_rate_assets/assets/distribution.svg"
+                src="/true_rate_assets/Assets/distribution.svg"
                 width={60}
                 height={60}
                 alt="Compliance"
