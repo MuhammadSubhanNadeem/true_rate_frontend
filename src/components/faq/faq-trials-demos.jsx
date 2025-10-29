@@ -19,7 +19,7 @@ export default function FAQTrialsDemo() {
   ];
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 md:px-6 py-8">
+    <div className="w-full max-w-6xl mx-auto px-4 md:px-6 py-8">
       <h2 className="text-xl md:text-2xl font-bold text-black mb-6">
         Trials & Demos
       </h2>
@@ -52,7 +52,7 @@ export default function FAQTrialsDemo() {
       </Accordion>
 
       {/* ✅ Keeping your "Need Help?" section unchanged */}
-      <div className="bg-background rounded-lg p-4 md:p-6">
+      <div className="bg-background rounded-lg py-4 md:py-6">
         <h3 className="text-lg font-bold mb-3 text-black">Need Help?</h3>
         <p className="text-sm text-gray-700 mb-4">
           Email:{" "}

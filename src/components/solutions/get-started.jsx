@@ -1,6 +1,8 @@
+"use client";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
-
 export default function GetStarted() {
+  const router = useRouter();
   return (
     <section className="relative w-full bg-[#994611] py-16 px-4 sm:px-6 lg:px-8 overflow-hidden">
       {/* Background pattern */}
@@ -41,7 +43,7 @@ export default function GetStarted() {
             <h3 className="text-xl font-bold text-white mb-4">
               Stripe Merchant
             </h3>
-            <button className="common_button_style_to_r px-6 cursor-pointer">
+            <button onClick={() => router.push("/scan")} className="common_button_style_to_r px-6 cursor-pointer">
               Run Free Preview
             </button>
           </div>

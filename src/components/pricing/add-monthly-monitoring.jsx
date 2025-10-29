@@ -1,4 +1,8 @@
+"use client";
+import { useRouter } from "next/navigation";
+
 export default function AddMonthlyMonitoring() {
+  const router = useRouter();
   return (
     <section className="w-full py-16 px-4 md:px-8 lg:px-16 bg-white">
       <div className="max-w-6xl mx-auto border border-gray-200 rounded-lg shadow-lg">
@@ -57,30 +61,52 @@ export default function AddMonthlyMonitoring() {
                   <th className="border-2 border-gray-200 text-center py-3 px-4 font-bold">
                     Annual Volume
                   </th>
-                  <th className="border-2 border-gray-200 text-center py-3 px-4 font-bold">Base</th>
+                  <th className="border-2 border-gray-200 text-center py-3 px-4 font-bold">
+                    Base
+                  </th>
                   <th className="border-2 border-gray-200 text-center py-3 px-4 font-bold">
                     + Performance Fee
                   </th>
-                  <th className="border-2 border-gray-200 text-center py-3 px-4 font-bold">Cap</th>
+                  <th className="border-2 border-gray-200 text-center py-3 px-4 font-bold">
+                    Cap
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 <tr className="border-gray-200 text-gray-600">
-                  <td className="border-2 border-gray-200 py-3 px-4">{"< $10M"}</td>
-                  <td className="border-2 border-gray-200 py-3 px-4">$500/mo</td>
-                  <td className="border-2 border-gray-200 py-3 px-4">+10% verified savings</td>
+                  <td className="border-2 border-gray-200 py-3 px-4">
+                    {"< $10M"}
+                  </td>
+                  <td className="border-2 border-gray-200 py-3 px-4">
+                    $500/mo
+                  </td>
+                  <td className="border-2 border-gray-200 py-3 px-4">
+                    +10% verified savings
+                  </td>
                   <td className="border-2 border-gray-200 py-3 px-4">$3K</td>
                 </tr>
                 <tr className="border-gray-200 text-gray-600">
-                  <td className="border-2 border-gray-200 py-3 px-4">$10M–$50M</td>
-                  <td className="border-2 border-gray-200 py-3 px-4">$1,000/mo</td>
-                  <td className="border-2 border-gray-200 py-3 px-4">+10% verified savings</td>
+                  <td className="border-2 border-gray-200 py-3 px-4">
+                    $10M–$50M
+                  </td>
+                  <td className="border-2 border-gray-200 py-3 px-4">
+                    $1,000/mo
+                  </td>
+                  <td className="border-2 border-gray-200 py-3 px-4">
+                    +10% verified savings
+                  </td>
                   <td className="border-2 border-gray-200 py-3 px-4">$5K</td>
                 </tr>
                 <tr className="border-gray-200 text-gray-600">
-                  <td className="border-2 border-gray-200 py-3 px-4">$50M–$200M</td>
-                  <td className="border-2 border-gray-200 py-3 px-4">$1,500/mo</td>
-                  <td className="border-2 border-gray-200 py-3 px-4">+10% verified savings</td>
+                  <td className="border-2 border-gray-200 py-3 px-4">
+                    $50M–$200M
+                  </td>
+                  <td className="border-2 border-gray-200 py-3 px-4">
+                    $1,500/mo
+                  </td>
+                  <td className="border-2 border-gray-200 py-3 px-4">
+                    +10% verified savings
+                  </td>
                   <td className="border-2 border-gray-200 py-3 px-4">$7K</td>
                 </tr>
               </tbody>
@@ -110,7 +136,10 @@ export default function AddMonthlyMonitoring() {
           </div>
 
           <div className="flex justify-center">
-            <button className="common_button_style_to_r px-12 cursor-pointer">
+            <button
+              onClick={() => router.push("/check-out")}
+              className="common_button_style_to_r px-12 cursor-pointer"
+            >
               Enable Monitoring
             </button>
           </div>

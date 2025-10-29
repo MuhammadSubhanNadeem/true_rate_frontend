@@ -1,4 +1,7 @@
+"use client";
+import { useRouter } from "next/navigation";
 export default function DirectMerchants() {
+  const router = useRouter();
   return (
     <section className="w-full bg-white py-16 px-4 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto">
@@ -64,7 +67,10 @@ export default function DirectMerchants() {
         </div>
 
         <div className="flex justify-center">
-          <button className="common_button_style_to_r px-6 cursor-pointer">
+          <button
+            onClick={() => router.push("/scan")}
+            className="common_button_style_to_r px-6 cursor-pointer"
+          >
             Run Free Preview
           </button>
         </div>

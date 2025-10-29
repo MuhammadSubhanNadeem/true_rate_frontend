@@ -1,4 +1,7 @@
+"use client";
+import { useRouter } from "next/navigation";
 export default function FreePreviewSection() {
+  const router = useRouter();
   return (
     <section className="w-full py-16 px-4 md:px-8 lg:px-16 bg-white">
       <div className="max-w-6xl mx-auto">
@@ -65,7 +68,10 @@ export default function FreePreviewSection() {
           </div>
 
           <div className="flex justify-center">
-            <button className="common_button_style_to_r px-12 cursor-pointer">
+            <button
+              onClick={() => router.push("/scan")}
+              className="common_button_style_to_r px-12 cursor-pointer"
+            >
               Run Free Preview
             </button>
           </div>

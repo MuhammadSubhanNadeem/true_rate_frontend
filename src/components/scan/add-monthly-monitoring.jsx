@@ -1,4 +1,8 @@
+"use client";
+import { useRouter } from "next/navigation";
+
 export default function AddMonthlyMonitoring() {
+  const router = useRouter();
   return (
     <div className="w-full border border-gray-200 rounded-lg p-6 md:p-8 bg-white">
       <h2 className="text-2xl md:text-3xl font-bold text-center mb-4 text-black">
@@ -79,7 +83,10 @@ export default function AddMonthlyMonitoring() {
       </div>
 
       <div className="flex justify-center">
-        <button className="common_button_style_to_r px-8 cursor-pointer">
+        <button
+          onClick={() => router.push("/check-out")}
+          className="common_button_style_to_r px-8 cursor-pointer"
+        >
           Add Monthly Monitoring
         </button>
       </div>

@@ -17,7 +17,7 @@ export default function FAQGeneral() {
   ];
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 md:px-6 py-8">
+    <div className="w-full max-w-6xl mx-auto px-4 md:px-6 py-8">
       <h2 className="text-xl md:text-2xl font-bold mb-6 text-black">General</h2>
       <Accordion
         type="single"

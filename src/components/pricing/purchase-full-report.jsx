@@ -1,4 +1,8 @@
+"use client";
+import { useRouter } from "next/navigation";
+
 export default function PurchaseFullReport() {
+  const router = useRouter();
   return (
     <section className="w-full py-16 px-4 md:px-8 lg:px-16 bg-white">
       <div className="max-w-6xl mx-auto bg-white border border-gray-200 rounded-lg p-8 md:p-12 shadow-md">
@@ -72,20 +76,34 @@ export default function PurchaseFullReport() {
               </thead>
               <tbody>
                 <tr className="border-gray-200 text-gray-600">
-                  <td className=" border-2 border-gray-200 py-3 px-4">{"< $10M"}</td>
+                  <td className=" border-2 border-gray-200 py-3 px-4">
+                    {"< $10M"}
+                  </td>
                   <td className=" border-2 border-gray-200 py-3 px-4">$500</td>
                 </tr>
                 <tr className="border-gray-200 text-gray-600">
-                  <td className=" border-2 border-gray-200 py-3 px-4">$10M–$50M</td>
-                  <td className=" border-2 border-gray-200 py-3 px-4">$1,500</td>
+                  <td className=" border-2 border-gray-200 py-3 px-4">
+                    $10M–$50M
+                  </td>
+                  <td className=" border-2 border-gray-200 py-3 px-4">
+                    $1,500
+                  </td>
                 </tr>
                 <tr className="border-gray-200 text-gray-600">
-                  <td className=" border-2 border-gray-200 py-3 px-4">$50M–$200M</td>
-                  <td className=" border-2 border-gray-200 py-3 px-4">$2,500</td>
+                  <td className=" border-2 border-gray-200 py-3 px-4">
+                    $50M–$200M
+                  </td>
+                  <td className=" border-2 border-gray-200 py-3 px-4">
+                    $2,500
+                  </td>
                 </tr>
                 <tr className="text-gray-600">
-                  <td className=" border-2 border-gray-200 py-3 px-4">$200M+</td>
-                  <td className=" border-2 border-gray-200 py-3 px-4">Custom</td>
+                  <td className=" border-2 border-gray-200 py-3 px-4">
+                    $200M+
+                  </td>
+                  <td className=" border-2 border-gray-200 py-3 px-4">
+                    Custom
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -96,7 +114,10 @@ export default function PurchaseFullReport() {
           </p>
 
           <div className="flex justify-center">
-            <button className="common_button_style_to_r px-12 cursor-pointer">
+            <button
+              onClick={() => router.push("/check-out")}
+              className="common_button_style_to_r px-12 cursor-pointer"
+            >
               Purchase Full Report
             </button>
           </div>

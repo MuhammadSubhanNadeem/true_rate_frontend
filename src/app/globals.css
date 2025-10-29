@@ -122,6 +122,9 @@
   .common_button_style_to_b {
     @apply bg-linear-to-b from-[#873f12] to-accent py-2.5 rounded-sm hover:from-[#672e0b] transition-all duration-150;
   }
+  .common_button_style_to_b_reverse {
+    @apply bg-linear-to-t from-[#873f12] to-accent py-2.5 rounded-sm hover:from-[#672e0b] transition-all duration-150;
+  }
   .common_button_style_to_r {
     @apply bg-linear-to-r from-[#873f12] to-accent py-2.5 rounded-sm hover:from-[#672e0b] transition-all duration-100;
   }
