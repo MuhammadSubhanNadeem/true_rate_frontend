@@ -113,7 +113,19 @@ export default function Navbar() {
             ].map((item, i) => (
               <Link
                 key={i}
-                href={item === "Contact" ? "/contact" : "#"}
+                href={
+                  item === "Contact"
+                    ? "/contact"
+                    : item === "CEDP Compliance"
+                    ? "/compliance"
+                    : item === "Solutions"
+                    ? "/solutions"
+                    : item === "Pricing"
+                    ? "/pricing"
+                    : item === "FAQ"
+                    ? "/faq"
+                    : "#"
+                }
                 className="block text-gray-700 hover:text-orange-600 text-sm font-medium px-2 py-2 transition"
               >
                 {item}

@@ -49,7 +49,7 @@ export default function Footer() {
                     ? "/pricing"
                     : item === "FAQ"
                     ? "/faq"
-                    : "";
+                    : "#";
 
                 const isActive = pathname === href;
 
