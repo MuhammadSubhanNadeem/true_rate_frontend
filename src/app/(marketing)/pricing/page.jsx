@@ -1,5 +1,5 @@
 import Navbar from "@/components/landing/navbar";
-import HeroSection from "../../components/pricing/hero-section";
+import HeroSection from "../../../components/pricing/hero-section";
 import PurchaseFullReport from "@/components/pricing/purchase-full-report";
 import AddMonthlyMonitoring from "@/components/pricing/add-monthly-monitoring";
 import PlatformPricingBreakdown from "@/components/pricing/platform-pricing-breakdown";
