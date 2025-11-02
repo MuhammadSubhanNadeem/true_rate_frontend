@@ -1,5 +1,4 @@
 "use client";
-
 import { useState } from "react";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
@@ -88,7 +87,7 @@ export default function SignUpPage() {
           </div>
 
           {/* User Type Dropdown */}
-          <div className="relative">
+          {/* <div className="relative">
             <select
               value={userType}
               onChange={(e) => setUserType(e.target.value)}
@@ -103,7 +102,7 @@ export default function SignUpPage() {
               className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
               size={20}
             />
-          </div>
+          </div> */}
 
           {/* Terms & Conditions */}
           <div className="flex items-start gap-3 py-2">
@@ -120,14 +119,14 @@ export default function SignUpPage() {
             >
               Hereby, I agree to the{" "}
               <Link
-                href="#"
+                href="/terms-of-service"
                 className="text-accent hover:text-accent font-medium hover:underline"
               >
                 Terms & Condition
               </Link>{" "}
               and{" "}
               <Link
-                href="#"
+                href="/privacy-policy"
                 className="text-accent hover:text-accent font-medium hover:underline"
               >
                 Privacy Policy

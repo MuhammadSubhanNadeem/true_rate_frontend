@@ -1,5 +1,4 @@
 "use client";
-
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -43,6 +42,8 @@ export default function Footer() {
                 const href =
                   item === "CEDP Compliance"
                     ? "/compliance"
+                    : item === "How it works"
+                    ? "/"
                     : item === "Solutions"
                     ? "/solutions"
                     : item === "Pricing Plans"
@@ -98,7 +99,14 @@ export default function Footer() {
                 "Contact Us",
                 "Privacy Policy",
               ].map((item, i) => {
-                const href = item === "Contact Us" ? "/contact" : "#";
+                const href =
+                  item === "Contact Us"
+                    ? "/contact"
+                    : item === "Terms & Conditions"
+                    ? "/terms-of-service"
+                    : item === "Privacy Policy"
+                    ? "/privacy-policy"
+                    : "#";
                 const isActive = pathname === href;
 
                 return (

@@ -1,5 +1,4 @@
 "use client";
-
 import { useState } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
@@ -44,6 +43,8 @@ export default function Navbar() {
                   ? "/compliance"
                   : item === "Solutions"
                   ? "/solutions"
+                  : item === "How it works"
+                  ? "/"
                   : item === "Pricing"
                   ? "/pricing"
                   : item === "FAQ"
@@ -118,6 +119,8 @@ export default function Navbar() {
                     ? "/contact"
                     : item === "CEDP Compliance"
                     ? "/compliance"
+                    : item === "How it works"
+                    ? "/"
                     : item === "Solutions"
                     ? "/solutions"
                     : item === "Pricing"

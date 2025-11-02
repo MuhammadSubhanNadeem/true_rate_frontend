@@ -1,4 +1,3 @@
-"use client";
 import {
   Accordion,
   AccordionContent,
@@ -8,10 +7,26 @@ import {
 
 export default function FAQDataSecurity() {
   const items = [
-    { id: "item-1", question: "Is my card data safe?" },
-    { id: "item-2", question: "How is data transferred?" },
-    { id: "item-3", question: "Can you automate CSV uploads?" },
-    { id: "item-4", question: "How long do you retain my data?" },
+    {
+      id: "item-1",
+      question: "Is my card data safe?",
+      ans: "Yes. TrueRate analyzes transaction metadata only — never full card numbers, CVV codes, or cardholder information.",
+    },
+    {
+      id: "item-2",
+      question: "How is data transferred?",
+      ans: "Stripe connections use read-only API scopes; CSV uploads and SFTP transfers are encrypted in transit and at rest; all systems are SOC-aligned with 24-month retention limits.",
+    },
+    {
+      id: "item-3",
+      question: "Can you automate CSV uploads?",
+      ans: "Yes. Enterprise and platform customers can enable secure SFTP automation to remove manual uploads.",
+    },
+    {
+      id: "item-4",
+      question: "How long do you retain my data?",
+      ans: "Transaction metadata is retained for 24 months to support trend analysis and compliance reporting. You can request deletion at any time.",
+    },
   ];
 
   return (
@@ -39,7 +54,7 @@ export default function FAQDataSecurity() {
             </AccordionTrigger>
 
             <AccordionContent className="flex flex-col gap-4 text-balance text-gray-700">
-              <p>Answer content goes here</p>
+              <p>{item.ans}</p>
             </AccordionContent>
           </AccordionItem>
         ))}

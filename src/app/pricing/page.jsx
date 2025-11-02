@@ -6,17 +6,22 @@ import PlatformPricingBreakdown from "@/components/pricing/platform-pricing-brea
 import SummaryTable from "@/components/pricing/summary-table";
 import AllPlansInclude from "@/components/pricing/all-plans-include";
 import Footer from "@/components/landing/footer";
+import PlatformPricing from "@/components/pricing_v2/platform-pricing";
+import PricingPlans from "@/components/pricing_v2/pricing-plans";
 
 export default function Page() {
   return (
     <main className="w-full">
       <Navbar />
-      <HeroSection />
+      {/* <HeroSection />
       <PurchaseFullReport />
       <AddMonthlyMonitoring />
       <PlatformPricingBreakdown />
       <SummaryTable />
-      <AllPlansInclude />
+      <AllPlansInclude /> */}
+      <PricingPlans />
+      <PlatformPricing />
+      <SummaryTable />
       <Footer />
     </main>
   );

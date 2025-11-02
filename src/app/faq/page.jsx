@@ -1,5 +1,3 @@
-"use client";
-
 import FAQGeneral from "@/components/faq/faq-general";
 import FAQPricingBilling from "@/components/faq/faq-pricing-billing";
 import FAQPlatforms from "@/components/faq/faq-platforms";

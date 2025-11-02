@@ -1,4 +1,3 @@
-"use client";
 import ContactForm from "@/components/contact/contactForm";
 import Footer from "@/components/landing/footer";
 import Navbar from "@/components/landing/navbar";
