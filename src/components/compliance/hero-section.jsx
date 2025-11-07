@@ -9,7 +9,7 @@ export default function HeroSection() {
           <div className="flex flex-col gap-10">
             <h1 className="text-6xl md:text-5xl font-bold text-gray-900 leading-tight">
               Prove Your Savings. Prove Your{" "}
-              <span className="text-orange-600">Compliance</span>. Every Month.
+              <span className="text-accent">Compliance</span>. Every Month.
             </h1>
             <p className="text-gray-600 text-lg leading-relaxed">
               TrueRate tracks your Commercial Enhanced Data Program (CEDP)
