@@ -12,7 +12,7 @@ export default function AccountSettings() {
       <div className="w-full mx-auto">
         {/* Header */}
         <div className="mt-10 md:mt-0">
-          <h1 className="text-2xl sm:text-3xl font-semibold text-black mb-2">
+          <h1 className="mb-2 text-3xl font-bold text-black sm:text-4xl">
             Account Settings
           </h1>
           <p className="text-gray-700">

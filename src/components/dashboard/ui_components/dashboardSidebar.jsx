@@ -97,7 +97,7 @@ export default function DashboardSideBar() {
         </svg>
       ),
       label: "Support",
-      href: "#",
+      href: "/dashboard/support",
     },
   ];
 
@@ -162,14 +162,22 @@ export default function DashboardSideBar() {
           <hr className="my-8" />
           <div className="space-y-1">
             {bottomItems.map((item) => {
-              const isActive = pathname === item.href;
+              let isActive = pathname === item.href;
+              if (
+                (pathname === "/dashboard/billing/invoice/download" &&
+                  item.href === "/dashboard/billing") ||
+                (pathname === "/dashboard/billing/subscription" &&
+                  item.href === "/dashboard/billing")
+              ) {
+                isActive = true;
+              }
               return (
                 <Link
                   key={item.label}
                   href={item.href}
                   className={`flex items-center gap-3 rounded-lg px-4 py-3 transition-colors group hover:text-accent hover:bg-gray-200 ${
                     isActive
-                      ? "bg-gray-200 border-l-5 border-accent text-accent font-bold"
+                      ? "bg-gray-200 border-l-4 border-accent text-accent font-bold"
                       : "text-gray-700 font-medium"
                   }`}
                   onClick={() => setIsOpen(false)}

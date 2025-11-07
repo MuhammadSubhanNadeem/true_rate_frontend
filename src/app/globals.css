@@ -2,8 +2,8 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
-*{
-  box-sizing: border-box;
+* {
+  box-sizing: border-box !important;
 }
 @theme {
   --breakpoint-xs: 26.5625rem; /* 425px / 16 = 26.5625rem */

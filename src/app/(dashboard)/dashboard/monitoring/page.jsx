@@ -13,7 +13,7 @@ export default function MonitoringDashboard() {
 
   return (
     <div className="min-h-screen bg-gray-100 p-4 md:p-6 lg:p-8 w-full">
-      <div className="max-w-7xl mx-auto">
+      <div className="w-full mx-auto">
         <HeaderSection />
         <ControlsBar selectedMonth={selectedMonth} setSelectedMonth={setSelectedMonth} />
         <MetricsGrid />
