@@ -1,11 +1,34 @@
+"use client";
+import { getMetrics } from "@/api/metrics";
+import { getReportFull } from "@/api/report";
 import { LatestReport } from "@/components/dashboard/overview/latest-report";
 import { MetricCard } from "@/components/dashboard/overview/metric-card";
 import { NextUpload } from "@/components/dashboard/overview/next-upload";
 import { PerformanceTrend } from "@/components/dashboard/overview/performance-trend";
 import { QuickActions } from "@/components/dashboard/overview/quick-actions";
 import { RecentActivity } from "@/components/dashboard/overview/recent-activity";
+import { useEffect } from "react";
 
 export default function OverviewPage() {
+  useEffect(() => {
+    const fetchAll = async () => {
+      const XIOGuardToken = "482374982374093274";
+      const reportId = "482374982374093274";
+      try {
+        const [metricsData, reportData] = await Promise.all([
+          getMetrics(XIOGuardToken),
+          getReportFull(reportId),
+        ]);
+        console.log("Fetched metrics:", metricsData);
+        console.log("Fetched report:", reportData);
+      } catch (error) {
+        console.error("Error fetching data:", error);
+      }
+    };
+
+    fetchAll();
+  }, []);
+
   return (
     <main className="min-h-screen bg-gray-100 p-4 md:p-6 lg:p-8 w-full">
       <div className="max-w-7xl mx-auto space-y-6">

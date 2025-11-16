@@ -1,0 +1,59 @@
+import { apiFetch } from './config';
+
+// Get account profile
+export const getProfile = async () => {
+  return apiFetch('/account');
+};
+
+// Update account profile
+export const updateProfile = async (profileData) => {
+  return apiFetch('/account', {
+    method: 'PUT',
+    body: JSON.stringify(profileData),
+  });
+};
+
+// Change password
+export const changePassword = async (currentPassword, newPassword) => {
+  return apiFetch('/account/password', {
+    method: 'POST',
+    body: JSON.stringify({
+      current_password: currentPassword,
+      new_password: newPassword,
+    }),
+  });
+};
+
+// Get active sessions
+export const getSessions = async () => {
+  return apiFetch('/account/sessions');
+};
+
+// Revoke sessions
+export const revokeSessions = async (excludeSessionId = null) => {
+  return apiFetch('/account/sessions/revoke', {
+    method: 'POST',
+    body: JSON.stringify({ exclude_session_id: excludeSessionId }),
+  });
+};
+
+// Toggle 2FA
+export const toggle2FA = async (enabled, otpCode = null, secret = null) => {
+  return apiFetch('/account/2fa', {
+    method: 'POST',
+    body: JSON.stringify({ enabled, otp_code: otpCode, secret }),
+  });
+};
+
+// Connect Stripe
+export const connectStripe = async (authorizationCode, state = null) => {
+  return apiFetch('/account/stripe/connect', {
+    method: 'POST',
+    body: JSON.stringify({ authorization_code: authorizationCode, state }),
+  });
+};
+
+// Disconnect Stripe
+export const disconnectStripe = async () => {
+  return apiFetch('/account/stripe/disconnect', { method: 'DELETE' });
+};

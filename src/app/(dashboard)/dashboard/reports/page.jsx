@@ -7,6 +7,16 @@ import Image from "next/image";
 import CustomPagination from "@/components/dashboard/reports/customPagination";
 import { useRouter } from "next/navigation";
 
+// NEW: import shared api helpers
+import {
+  getReports,
+  purchaseReport as apiPurchaseReport,
+  getReportStatus as apiGetReportStatus,
+  exportReportPdf,
+  exportReportCsv,
+  exportFlaggedCsv,
+} from "@/api/report";
+
 export default function MyReports() {
   const [activeTab, setActiveTab] = useState("all");
   const [sortBy, setSortBy] = useState("date");
@@ -17,6 +27,10 @@ export default function MyReports() {
   const [dateToggle, setDateToggle] = useState("from"); // Toggle between "from" and "to"
   const calendarRef = useRef(null);
   const router = useRouter();
+  useEffect(() => {
+    console.log(currentPage);
+  }, [currentPage]);
+
   const formatDate = (date) => {
     if (!date) return "";
     return date.toLocaleDateString("en-US");
@@ -46,6 +60,140 @@ export default function MyReports() {
         document.removeEventListener("mousedown", handleClickOutside);
     }
   }, [showCalendar]);
+
+  // --- REPLACED: use shared api helpers (log only) ---
+  const mapTabToType = (tabId) => {
+    switch (tabId) {
+      case "full":
+        return "full";
+      case "preview":
+        return "preview";
+      case "monitoring":
+        return "monitoring";
+      case "all":
+      default:
+        return "";
+    }
+  };
+
+  const fetchReports = async ({
+    type = "",
+    limit = 3,
+    offset = (currentPage - 1) * 3,
+  } = {}) => {
+    try {
+      // Call shared helper and log response (do not set UI state)
+      let XIOGuardToken = "3454345";
+      const res = await getReports(XIOGuardToken, {
+        type,
+        limit,
+        offset,
+        // pass date filters for server side if supported; helpers will ignore unknown keys
+        // from: fromDate ? fromDate.toISOString() : undefined,
+        // to: toDate ? toDate.toISOString() : undefined,
+      });
+      console.log("getReports (shared) response:", res);
+      return res;
+    } catch (err) {
+      console.error("fetchReports error:", err);
+      return null;
+    }
+  };
+
+  const purchaseReport = async (reportId, payload = {}) => {
+    try {
+      // adapt payload to the shared helper's expected shape
+      const body = {
+        wizardSessionId: payload.wizardSessionId || null,
+        email: payload.email || "",
+        paymentMethodId: payload.paymentMethodId || null,
+        licenseAccepted: payload.licenseAccepted || false,
+        traceId: payload.traceId || reportId,
+      };
+      let XIOGuardToken = "3454345";
+      const res = await apiPurchaseReport(body, XIOGuardToken);
+      console.log("apiPurchaseReport response:", res);
+      return res;
+    } catch (err) {
+      console.error("purchaseReport error:", err);
+      return null;
+    }
+  };
+
+  const getReportStatus = async (reportId) => {
+    let XIOGuardToken = "3454345";
+    try {
+      const res = await apiGetReportStatus(reportId, XIOGuardToken);
+      console.log(`apiGetReportStatus for ${reportId}:`, res);
+      return res;
+    } catch (err) {
+      console.error("getReportStatus error:", err);
+      return null;
+    }
+  };
+
+  const exportReport = async (reportId, format = "pdf") => {
+    try {
+      let XIOGuardToken = "3454345";
+      let res;
+      if (format === "pdf")
+        res = await exportReportPdf(reportId, XIOGuardToken);
+      else if (format === "csv")
+        res = await exportReportCsv(reportId, XIOGuardToken);
+      else if (format === "flagged")
+        res = await exportFlaggedCsv(reportId, XIOGuardToken);
+      else {
+        console.warn("Unsupported export format:", format);
+        return null;
+      }
+
+      // The shared helpers are expected to return blob for file exports; log details
+      if (res instanceof Blob) {
+        console.log(
+          `export ${format} blob for ${reportId}: size=${res.size}, type=${res.type}`
+        );
+      } else {
+        console.log(`export ${format} response for ${reportId}:`, res);
+      }
+      return res;
+    } catch (err) {
+      console.error("exportReport error:", err);
+      return null;
+    }
+  };
+
+  // Fetch reports on mount / when page or tab changes (logs only)
+  useEffect(() => {
+    console.log(activeTab);
+
+    const type = mapTabToType(activeTab);
+    const limit = 3;
+    const offset = (currentPage - 1) * limit;
+    console.log(type, limit, offset);
+    fetchReports({ type, limit, offset });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPage, activeTab, fromDate, toDate]);
+
+  // Handler to route actions to API helpers (logs only)
+  const handleAction = async (action, report) => {
+    if (action === "View Report") {
+      router.push(`/dashboard/report/${report.id}`);
+    } else if (action === "Download PDF") {
+      await exportReport(report.id, "pdf");
+    } else if (action === "Download CSV") {
+      await exportReport(report.id, "csv");
+    } else if (action === "Download Flagged") {
+      await exportReport(report.id, "flagged");
+    } else if (action.startsWith("Purchase")) {
+      await purchaseReport(report.id, {
+        traceId: report.id,
+        note: "initiated from UI",
+      });
+    } else {
+      console.log("Unhandled action:", action);
+    }
+  };
+  // --- END REPLACED helpers ---
 
   const reports = [
     {
@@ -133,7 +281,7 @@ export default function MyReports() {
 
         {/* Tabs and Filters Section */}
         <div className="flex flex-row items-center justify-between gap-4 mb-8">
-          <div className="flex flex-wrap gap-2 border-b border-gray-200">
+          <div className="flex flex-wrap gap-2">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
@@ -210,10 +358,20 @@ export default function MyReports() {
                 </div>
 
                 {/* Status Badge */}
-                <div
-                  className={`px-3 py-1 rounded-full text-xs font-medium ${report.statusColor} w-fit`}
-                >
-                  {report.status}
+                <div className="flex items-center gap-2">
+                  <div
+                    className={`px-3 py-1 rounded-full text-xs font-medium ${report.statusColor} w-fit`}
+                  >
+                    {report.status}
+                  </div>
+                  {/* small status-check button (logs only) */}
+                  <button
+                    onClick={() => getReportStatus(report.id)}
+                    title="Check status (logs only)"
+                    className="text-xs text-gray-500 hover:text-gray-700 px-2 py-1"
+                  >
+                    Check Status
+                  </button>
                 </div>
               </div>
 
@@ -229,13 +387,7 @@ export default function MyReports() {
                         ? "bg-accent hover:bg-accent/90 text-white"
                         : "border border-gray-300 text-gray-700 hover:bg-gray-50"
                     }`}
-                    onClick={() => {
-                      if (action === "View Report") {
-                        router.push(`/dashboard/report/${report.id}`);
-                      } else if (action === "Download PDF") {
-                        // Trigger PDF download
-                      }
-                    }}
+                    onClick={() => handleAction(action, report)}
                   >
                     {action}
                   </button>
@@ -244,38 +396,6 @@ export default function MyReports() {
             </div>
           ))}
         </div>
-
-        {/* Pagination
-        <div className="flex items-center justify-center gap-2 mt-8 flex-wrap">
-          <button className="p-2 hover:bg-gray-100 rounded-lg text-gray-600 text-sm">
-            <ChevronLeft size={18} />
-          </button>
-          <button className="px-3 py-2 rounded-lg text-gray-600 hover:bg-gray-100 text-sm">
-            Prev
-          </button>
-          <div className="flex gap-1">
-            {[1, 2, 3].map((page) => (
-              <button
-                key={page}
-                onClick={() => setCurrentPage(page)}
-                className={`px-3 py-2 rounded-md text-sm transition-colors ${
-                  currentPage === page
-                    ? "bg-accent text-white"
-                    : "text-gray-600 hover:bg-gray-100"
-                }`}
-              >
-                {page}
-              </button>
-            ))}
-          </div>
-          <span className="text-gray-600 text-sm">of 3</span>
-          <button className="p-2 hover:bg-gray-100 rounded-lg text-gray-600 text-sm">
-            Next
-          </button>
-          <button className="px-3 py-2 rounded-lg text-gray-600 hover:bg-gray-100 text-sm">
-            <ChevronRight size={18} />
-          </button>
-        </div> */}
         <CustomPagination
           currentPage={currentPage}
           setCurrentPage={setCurrentPage}
