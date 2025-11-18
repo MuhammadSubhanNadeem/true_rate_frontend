@@ -1,5 +1,7 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { Toaster } from "react-hot-toast";
+import GlobalLoader from "@/components/ui/globalLoader";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -23,6 +25,21 @@ export default function RootLayout({ children }) {
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         {children}
+        <Toaster
+          position="top-right"
+          toastOptions={{
+            success: {
+              style: {
+              },
+            },
+            error: {
+              style: {
+                paddingInline: "20px"
+              },
+            },
+          }}
+        />
+        <GlobalLoader />
       </body>
     </html>
   );

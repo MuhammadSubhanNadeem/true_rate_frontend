@@ -30,22 +30,12 @@ export const apiFetch = async (endpoint, options = {}) => {
     config
   );
 
-  if (!response.ok) {
-    // if (response.status === 401) {
-    //   if (typeof window !== "undefined") {
-    //     localStorage.removeItem("authToken");
-    //     window.location.href = "/login";
-    //   }
-    // }
-    throw new Error(`API Error: ${response.status}`);
-  }
-
   // Handle blob responses
-  if (options.responseType === "blob") {
+  if (options?.responseType === "blob") {
     return response.blob();
   }
 
-  return response.json();
+  return response?.json();
 };
 
 export { API_BASE_URL, API_PREFIX };

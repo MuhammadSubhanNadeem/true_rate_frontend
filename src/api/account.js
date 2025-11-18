@@ -2,12 +2,20 @@ import { getDeviceDetails } from "@/helper/getDeviceDetails.helper";
 import { apiFetch } from "./config";
 
 //
-let deviceData = getDeviceDetails();
 export const registerProfile = async (registrationData) => {
+  let deviceData = await getDeviceDetails();
   registrationData.device = deviceData;
+  console.log(registrationData);
+  
   return apiFetch("/auth/register", {
     method: "POST",
     body: JSON.stringify(registrationData),
+  });
+};
+export const verifyEmail = async (verificationToken) => {
+  return apiFetch("/auth/verify-email", {
+    method: "POST",
+    body: JSON.stringify(verificationToken),
   });
 };
 export const loginProfile = async (loginData) => {

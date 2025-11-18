@@ -4,11 +4,52 @@ import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import Image from "next/image";
 import { SvgIllustrationSignup } from "@/components/signup/svgIllustration";
+import { registerProfile } from "@/api/account";
+import toast from "react-hot-toast";
+import PasswordRequirements from "@/components/signup/passwordRequirements";
+import { validatePassword } from "@/helper/validatePassword.helper";
+import { loader } from "@/lib/loader";
 
 export default function SignUpPage() {
-  const [userType, setUserType] = useState("individual");
+  const [password, setPassword] = useState("");
   const [agreeTerms, setAgreeTerms] = useState(false);
+  const [showRequirements, setShowRequirements] = useState(false);
+  async function registerFormHandler(e) {
+    e.preventDefault();
+    loader.show();
+    let registerFormData = new FormData(e.target);
+    let registerData = Object.fromEntries(registerFormData);
+    let passwordValidation = validatePassword(registerData.password);
+    if (!passwordValidation?.isValid) {
+      toast.error("Invalid Password Pattern!");
+      loader.hide();
+      return;
+    }
+    if (!agreeTerms) {
+      toast.error("Agree to terms to signup");
+      loader.hide();
+      return;
+    }
+    if (registerData.password !== registerData.confirm_password) {
+      toast.error("Confirm Password not matched!");
+      loader.hide();
+      return;
+    }
+    delete registerData.confirm_password;
+    let response = await registerProfile(registerData);
+    console.log(response);
 
+    if (response?.status === 409) {
+      toast.error(response?.detail);
+      loader.hide();
+      return;
+    }
+    if (response?.user_id) {
+      localStorage.setItem("signup_details", JSON.stringify(response));
+      loader.hide();
+      return;
+    }
+  }
   return (
     <div className="min-h-screen flex flex-col lg:flex-row overflow-hidden">
       {/* Left Section - Illustration */}
@@ -40,12 +81,14 @@ export default function SignUpPage() {
         </h1>
 
         {/* Form */}
-        <form className="space-y-4 mb-8">
+        <form className="space-y-4 mb-8" onSubmit={registerFormHandler}>
           {/* First Name */}
           <div>
             <input
               type="text"
               placeholder="First Name"
+              name="first_name"
+              required={true}
               className="w-full px-4 py-3 border text-gray-700 font-semibold border-gray-200 rounded-lg bg-gray-50 focus:outline-none focus:bg-white focus:border-accent transition shadow-md"
             />
           </div>
@@ -55,6 +98,8 @@ export default function SignUpPage() {
             <input
               type="text"
               placeholder="Last Name"
+              name="last_name"
+              required={true}
               className="w-full px-4 py-3 border text-gray-700 font-semibold border-gray-200 rounded-lg bg-gray-50 focus:outline-none focus:bg-white focus:border-accent transition shadow-md"
             />
           </div>
@@ -63,7 +108,9 @@ export default function SignUpPage() {
           <div>
             <input
               type="email"
+              name="email"
               placeholder="Email"
+              required={true}
               className="w-full px-4 py-3 border text-gray-700 font-semibold border-gray-200 rounded-lg bg-gray-50 focus:outline-none focus:bg-white focus:border-accent transition shadow-md"
             />
           </div>
@@ -73,8 +120,16 @@ export default function SignUpPage() {
             <input
               type="password"
               placeholder="Password"
+              name="password"
+              required={true}
+              onChange={(e) => setPassword(e.target.value)}
+              onFocus={() => setShowRequirements(true)}
+              onBlur={() => setShowRequirements(false)}
               className="w-full px-4 py-3 border text-gray-700 font-semibold border-gray-200 rounded-lg bg-gray-50 focus:outline-none focus:bg-white focus:border-accent transition shadow-md"
             />
+            {showRequirements || password.length > 0 ? (
+              <PasswordRequirements password={password} />
+            ) : null}
           </div>
 
           {/* Confirm Password */}
@@ -82,28 +137,10 @@ export default function SignUpPage() {
             <input
               type="password"
               placeholder="Confirm Password"
+              name="confirm_password"
               className="w-full px-4 py-3 border text-gray-700 font-semibold border-gray-200 rounded-lg bg-gray-50 focus:outline-none focus:bg-white focus:border-accent transition shadow-md"
             />
           </div>
-
-          {/* User Type Dropdown */}
-          {/* <div className="relative">
-            <select
-              value={userType}
-              onChange={(e) => setUserType(e.target.value)}
-              className="w-full px-4 py-3 border text-gray-700 font-semibold border-gray-200 rounded-lg bg-gray-50 focus:outline-none focus:bg-white focus:border-accent transition shadow-md appearance-none cursor-pointer"
-            >
-              <option value="individual">User Type</option>
-              <option value="individual">Individual</option>
-              <option value="business">Business</option>
-              <option value="enterprise">Enterprise</option>
-            </select>
-            <ChevronDown
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-              size={20}
-            />
-          </div> */}
-
           {/* Terms & Conditions */}
           <div className="flex items-start gap-3 py-2">
             <input
