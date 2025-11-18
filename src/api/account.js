@@ -1,22 +1,39 @@
-import { apiFetch } from './config';
+import { getDeviceDetails } from "@/helper/getDeviceDetails.helper";
+import { apiFetch } from "./config";
 
+//
+let deviceData = getDeviceDetails();
+export const registerProfile = async (registrationData) => {
+  registrationData.device = deviceData;
+  return apiFetch("/auth/register", {
+    method: "POST",
+    body: JSON.stringify(registrationData),
+  });
+};
+export const loginProfile = async (loginData) => {
+  loginData.device = deviceData;
+  return apiFetch("/auth/login", {
+    method: "POST",
+    body: JSON.stringify(loginData),
+  });
+};
 // Get account profile
 export const getProfile = async () => {
-  return apiFetch('/account');
+  return apiFetch("/account");
 };
 
 // Update account profile
 export const updateProfile = async (profileData) => {
-  return apiFetch('/account', {
-    method: 'PUT',
+  return apiFetch("/account", {
+    method: "PUT",
     body: JSON.stringify(profileData),
   });
 };
 
 // Change password
 export const changePassword = async (currentPassword, newPassword) => {
-  return apiFetch('/account/password', {
-    method: 'POST',
+  return apiFetch("/account/password", {
+    method: "POST",
     body: JSON.stringify({
       current_password: currentPassword,
       new_password: newPassword,
@@ -26,34 +43,34 @@ export const changePassword = async (currentPassword, newPassword) => {
 
 // Get active sessions
 export const getSessions = async () => {
-  return apiFetch('/account/sessions');
+  return apiFetch("/account/sessions");
 };
 
 // Revoke sessions
 export const revokeSessions = async (excludeSessionId = null) => {
-  return apiFetch('/account/sessions/revoke', {
-    method: 'POST',
+  return apiFetch("/account/sessions/revoke", {
+    method: "POST",
     body: JSON.stringify({ exclude_session_id: excludeSessionId }),
   });
 };
 
 // Toggle 2FA
 export const toggle2FA = async (enabled, otpCode = null, secret = null) => {
-  return apiFetch('/account/2fa', {
-    method: 'POST',
+  return apiFetch("/account/2fa", {
+    method: "POST",
     body: JSON.stringify({ enabled, otp_code: otpCode, secret }),
   });
 };
 
 // Connect Stripe
 export const connectStripe = async (authorizationCode, state = null) => {
-  return apiFetch('/account/stripe/connect', {
-    method: 'POST',
+  return apiFetch("/account/stripe/connect", {
+    method: "POST",
     body: JSON.stringify({ authorization_code: authorizationCode, state }),
   });
 };
 
 // Disconnect Stripe
 export const disconnectStripe = async () => {
-  return apiFetch('/account/stripe/disconnect', { method: 'DELETE' });
+  return apiFetch("/account/stripe/disconnect", { method: "DELETE" });
 };
