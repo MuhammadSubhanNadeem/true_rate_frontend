@@ -6,7 +6,7 @@ export const registerProfile = async (registrationData) => {
   let deviceData = await getDeviceDetails();
   registrationData.device = deviceData;
   console.log(registrationData);
-  
+
   return apiFetch("/auth/register", {
     method: "POST",
     body: JSON.stringify(registrationData),
@@ -24,6 +24,14 @@ export const loginProfile = async (loginData) => {
   return apiFetch("/auth/login", {
     method: "POST",
     body: JSON.stringify(loginData),
+  });
+};
+export const authMe = async (access_token) => {
+  if (!access_token) throw new Error("No access token provided");
+  return apiFetch("/auth/me", {
+    headers: {
+      authorization: `Bearer ${access_token}`,
+    },
   });
 };
 // Get account profile
@@ -76,7 +84,7 @@ export const connectStripe = async (authorizationCode, state = null) => {
   return apiFetch("/account/stripe/connect", {
     method: "POST",
     headers: {
-      "Authorization": `Bearer ${authorizationCode}`
+      Authorization: `Bearer ${authorizationCode}`,
     },
     body: JSON.stringify({ authorization_code: authorizationCode, state }),
   });

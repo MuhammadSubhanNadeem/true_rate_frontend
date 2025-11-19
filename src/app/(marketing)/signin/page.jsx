@@ -8,8 +8,10 @@ import { loginProfile } from "@/api/account";
 import { loader } from "@/lib/loader";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
+import { useStore } from "@/hooks/useStore";
 
 export default function SignInPage() {
+  const { setUser } = useStore();
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const router = useRouter();
@@ -22,8 +24,6 @@ export default function SignInPage() {
     console.log(loginData);
 
     let response = await loginProfile(loginData);
-    console.log(response);
-
     if (response?.status && response?.status !== 200) {
       if (typeof response?.detail !== "string") {
         toast.error("Incorrect Email or Password!");
@@ -36,7 +36,14 @@ export default function SignInPage() {
     }
     if (response?.user?.id && response?.tokens?.access_token) {
       localStorage.setItem("tokens", JSON.stringify(response?.tokens));
-      localStorage.setItem("user", JSON.stringify(response?.user));
+      setUser({
+        id: response?.user?.id,
+        firstName: response?.user?.first_name,
+        lastName: response?.user?.last_name,
+        email: response?.user?.email,
+        merchant_id: response?.user?.merchant_id,
+        role: response?.user?.role,
+      });
       document.cookie = "isSignin=true; path=/";
       e.target.reset();
       loader.hide();

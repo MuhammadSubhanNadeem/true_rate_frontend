@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useEffect, useState } from "react";
+import { useStore } from "@/hooks/useStore";
 
 export function NavbarProfile({
   fullName,
@@ -18,11 +19,7 @@ export function NavbarProfile({
   avatarFallback,
   avatarImage,
 }) {
-  const [user, setUser] = useState({});
-  useEffect(() => {
-    let user = JSON.parse(localStorage.getItem("user"));
-    setUser(user);
-  }, []);
+  const { user } = useStore();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
