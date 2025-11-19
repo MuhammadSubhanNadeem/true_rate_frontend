@@ -1,16 +1,20 @@
 "use client";
 import { authMe } from "@/api/account";
+import { useRouter } from "next/navigation";
 import { createContext, useEffect, useState } from "react";
+import toast from "react-hot-toast";
 export const STORE = createContext();
 export function MainStore({ children }) {
+  let router = useRouter();
   const [user, setUser] = useState({
     id: "",
-    firstName: "",
-    lastName: "",
+    first_name: "",
+    last_name: "",
     email: "",
     password: "",
     merchant_id: "",
     role: "",
+    phone_number: "",
   });
 
   const storeObj = {
@@ -19,25 +23,33 @@ export function MainStore({ children }) {
   };
   // useEffects for API Calls
   useEffect(() => {
-    // let access_token = JSON.parse(localStorage.getItem("tokens"))?.access_token?.trim();
-    let access_token =
-      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwNzU2M2YzYy1lOTA2LTQzYjYtYTUxOS04MzYzODRhYWRhNTkiLCJtZXJjaGFudF9pZCI6Ijg2MjU4ZmIxLWNmZTktNDZlYy1iYThlLTIwYTM1YjI1MWI3OCIsInJvbGVzIjpbIm1lcmNoYW50Il0sInNlc3Npb25faWQiOiI3Njc0YjBkNS00OWUyLTQ0MDktYjM2OS1jOTA2MDhkN2YyZGYiLCJlbWFpbF92ZXJpZmllZCI6dHJ1ZSwibWZhX2NvbXBsZXRlZCI6dHJ1ZSwiaWF0IjoxNzYzNTU5MDQ5LCJleHAiOjE3NjM1NTk5NDksImF1ZCI6InBvcnRhbCIsImlzcyI6ImlvZ3VhcmQiLCJ0cmFjZV9pZCI6ImIxZDUwMzE0ZDY1MjQzMWM5NWJlZGE0OWQ2ZGViYjk2In0.G2n1BGX2dkYFG6QzCdqlHoIlI2BG-qjBdc0UZuj2vRE";
+    let access_token = JSON.parse(
+      localStorage.getItem("tokens")
+    )?.access_token?.trim();
     authMe(access_token)
       .then((res) => {
+        if (res?.detail === "Invalid authentication token") {
+          localStorage.removeItem("tokens");
+          document.cookie =
+            "isSignin=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+          router.push("/signin");
+          toast.error("Session expired. Please sign in again.");
+          return;
+        }
         setUser({
-          id: res.id,
-          firstName: res?.first_name,
-          lastName: res?.last_name,
-          email: res?.email,
-          merchant_id: res?.merchant_id,
-          role: res?.role,
+          id: res?.user?.id,
+          first_name: res?.user?.first_name,
+          last_name: res?.user?.last_name,
+          email: res?.user?.email,
+          merchant_id: res?.user?.merchant_id,
+          role: res?.user?.role,
         });
       })
       .catch((e) => {
         setUser({
           id: "",
-          firstName: "",
-          lastName: "",
+          first_name: "",
+          last_name: "",
           email: "",
           password: "",
           merchant_id: "",

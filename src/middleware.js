@@ -12,6 +12,13 @@ export async function middleware(req) {
       return NextResponse.redirect(new URL("/dashboard", req.url));
     }
   }
+  // Dashboard
+  if (url.pathname.startsWith("/dashboard")) {
+    let isSignin = req.cookies.get("isSignin")?.value;
+    if (!isSignin) {
+      return NextResponse.redirect(new URL("/signin", req.url));
+    }
+  }
   // Match only this route
   if (url.pathname === "/verify-email") {
     const token = url.searchParams.get("token");
@@ -41,4 +48,5 @@ export async function middleware(req) {
 export const config = {
   matcher: ["/verify-email"],
   matcher: ["/signin"],
+  matcher: ["/dashboard"],
 };

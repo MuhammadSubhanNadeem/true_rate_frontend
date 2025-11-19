@@ -35,8 +35,12 @@ export const authMe = async (access_token) => {
   });
 };
 // Get account profile
-export const getProfile = async () => {
-  return apiFetch("/account");
+export const getProfile = async (access_token) => {
+  return apiFetch("/account", {
+    headers: {
+      authorization: `Bearer ${access_token}`,
+    },
+  });
 };
 
 // Update account profile

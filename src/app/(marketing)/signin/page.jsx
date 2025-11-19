@@ -38,8 +38,8 @@ export default function SignInPage() {
       localStorage.setItem("tokens", JSON.stringify(response?.tokens));
       setUser({
         id: response?.user?.id,
-        firstName: response?.user?.first_name,
-        lastName: response?.user?.last_name,
+        first_name: response?.user?.first_name,
+        last_name: response?.user?.last_name,
         email: response?.user?.email,
         merchant_id: response?.user?.merchant_id,
         role: response?.user?.role,

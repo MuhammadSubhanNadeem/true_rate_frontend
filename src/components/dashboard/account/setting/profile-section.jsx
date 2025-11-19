@@ -1,17 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "../../../../components/ui/button";
 import FormInput from "../../../../components/ui/form-input";
+import { useStore } from "@/hooks/useStore";
 
-export default function ProfileSection() {
+export default function ProfileSection({ profile }) {
   const [formData, setFormData] = useState({
-    name: "John Smith",
-    email: "john@acme.com",
-    company: "Acme Corporation",
-    phone: "+1 555-123-4567",
+    name: "",
+    email: "",
+    company: "",
+    phone: "",
   });
-
+  useEffect(() => {
+    setFormData({
+      name: profile?.first_name,
+      email: profile?.email,
+      company: profile?.company || "",
+      phone: profile?.phone_number || "",
+    });
+  }, [profile]);
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -65,7 +73,7 @@ export default function ProfileSection() {
           className={
             "bg-accent hover:bg-accent/90 cursor-pointer rounded-md py-5 px-8 text-md"
           }
-          >
+        >
           Update Profile
         </Button>
       </div>

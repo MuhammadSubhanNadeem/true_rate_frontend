@@ -1,12 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "../../../../components/ui/button";
 import { Badge } from "../../../../components/ui/badge";
 import Image from "next/image";
 
-export default function DataSourceSection() {
-  const [isConnected, setIsConnected] = useState(true);
+export default function DataSourceSection({ stripeConnection }) {
+  const [stripeConnectionDetails, setStripeConnectionDetails] = useState({
+    account_id: "",
+    isConnected: true,
+    last_synced_at: "",
+    status: "",
+  });
+  useEffect(() => {
+    if (stripeConnection && Object.keys(stripeConnection).length > 0) {
+      setStripeConnectionDetails(stripeConnection);
+    }
+  }, [stripeConnection]);
 
   return (
     <section className="bg-white border border-gray-200 rounded-lg p-6 sm:p-8">
@@ -31,8 +41,22 @@ export default function DataSourceSection() {
         </div>
 
         <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-          <Button variant="outline" className={"text-gray-700 rounded-md border border-gray-300 cursor-pointer px-8 py-5 hover:bg-gray-200"}>Reconnect</Button>
-          <Button variant="danger-outline" className={"text-red-500 border border-red-500 rounded-md cursor-pointer px-8 py-5 hover:bg-red-200/50"}>Disconnect</Button>
+          <Button
+            variant="outline"
+            className={
+              "text-gray-700 rounded-md border border-gray-300 cursor-pointer px-8 py-5 hover:bg-gray-200"
+            }
+          >
+            Reconnect
+          </Button>
+          <Button
+            variant="danger-outline"
+            className={
+              "text-red-500 border border-red-500 rounded-md cursor-pointer px-8 py-5 hover:bg-red-200/50"
+            }
+          >
+            Disconnect
+          </Button>
         </div>
       </div>
     </section>
