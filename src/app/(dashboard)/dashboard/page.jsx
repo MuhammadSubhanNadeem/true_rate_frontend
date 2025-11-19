@@ -10,7 +10,8 @@ export default function DashboardEntryPage() {
   const fileInputRef = useRef(null);
   const dragCounter = useRef(0);
   async function handleConnectStripe() {
-    let authorizationCode = "";
+    let user = JSON.parse(localStorage.getItem("user"));
+    let authorizationCode = user?.merchant_id;
     let state = "";
     let response = await connectStripe(authorizationCode, state);
     console.log(response);

@@ -4,11 +4,47 @@ import Image from "next/image";
 import Link from "next/link";
 import { AiFillEye, AiFillEyeInvisible } from "react-icons/ai";
 import { SvgIllustration } from "@/components/login/svgIllustration";
+import { loginProfile } from "@/api/account";
+import { loader } from "@/lib/loader";
+import toast from "react-hot-toast";
+import { useRouter } from "next/navigation";
 
 export default function SignInPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const router = useRouter();
+  async function loginFormHandler(e) {
+    e.preventDefault();
+    loader.show();
+    let loginFormData = new FormData(e.target);
+    let loginData = Object.fromEntries(loginFormData);
+    loginData.remember_me = rememberMe;
+    console.log(loginData);
 
+    let response = await loginProfile(loginData);
+    console.log(response);
+
+    if (response?.status && response?.status !== 200) {
+      if (typeof response?.detail !== "string") {
+        toast.error("Incorrect Email or Password!");
+        loader.hide();
+        return;
+      }
+      toast.error(response?.detail);
+      loader.hide();
+      return;
+    }
+    if (response?.user?.id && response?.tokens?.access_token) {
+      localStorage.setItem("tokens", JSON.stringify(response?.tokens));
+      localStorage.setItem("user", JSON.stringify(response?.user));
+      document.cookie = "isSignin=true; path=/";
+      e.target.reset();
+      loader.hide();
+      toast.success("Login Successfully");
+      router.push("/dashboard");
+      return;
+    }
+  }
   return (
     <div className="min-h-screen flex flex-col lg:flex-row">
       {/* Left Section - Form */}
@@ -39,13 +75,14 @@ export default function SignInPage() {
             Create now
           </Link>
         </p>
-        <form className="space-y-5 mb-8">
+        <form className="space-y-5 mb-8" onSubmit={loginFormHandler}>
           <div>
             <label className="block text-sm font-medium text-gray-600 mb-2">
               E-mail
             </label>
             <input
               type="email"
+              name="email"
               placeholder="example@gmail.com"
               className="w-full px-4 py-3 border text-gray-700 font-semibold border-gray-200 rounded-lg bg-gray-50 focus:outline-none focus:bg-white focus:border-accent transition"
             />
@@ -58,6 +95,7 @@ export default function SignInPage() {
               <input
                 type={showPassword ? "text" : "password"}
                 placeholder="@#*%"
+                name="password"
                 className="w-full px-4 py-3 text-gray-700 font-semibold border border-gray-200 rounded-lg bg-gray-50 
                focus:outline-none focus:bg-white focus:border-accent transition overflow-hidden"
               />

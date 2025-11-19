@@ -19,6 +19,7 @@ export const verifyEmail = async (verificationToken) => {
   });
 };
 export const loginProfile = async (loginData) => {
+  let deviceData = await getDeviceDetails();
   loginData.device = deviceData;
   return apiFetch("/auth/login", {
     method: "POST",
@@ -74,6 +75,9 @@ export const toggle2FA = async (enabled, otpCode = null, secret = null) => {
 export const connectStripe = async (authorizationCode, state = null) => {
   return apiFetch("/account/stripe/connect", {
     method: "POST",
+    headers: {
+      "Authorization": `Bearer ${authorizationCode}`
+    },
     body: JSON.stringify({ authorization_code: authorizationCode, state }),
   });
 };

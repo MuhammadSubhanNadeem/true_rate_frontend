@@ -1,15 +1,23 @@
 import { NextResponse } from "next/server";
 import { verifyEmail } from "./api/account";
+import toast from "react-hot-toast";
 
 export async function middleware(req) {
   const url = req.nextUrl;
-
+  //check is login
+  if (url.pathname === "/signin") {
+    let isSignin = req.cookies.get("isSignin")?.value
+    
+    if (isSignin) {
+      return NextResponse.redirect(new URL("/dashboard", req.url));
+    }
+  }
   // Match only this route
   if (url.pathname === "/verify-email") {
     const token = url.searchParams.get("token");
 
     if (!token) {
-      return NextResponse.redirect(new URL("/invalid-token", req.url));
+      return NextResponse.redirect(new URL("/signup", req.url));
     }
 
     try {
@@ -32,4 +40,5 @@ export async function middleware(req) {
 }
 export const config = {
   matcher: ["/verify-email"],
+  matcher: ["/signin"],
 };
