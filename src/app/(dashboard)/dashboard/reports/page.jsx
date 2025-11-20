@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { useStore } from "@/hooks/useStore";
 import { Upload, ChevronLeft, ChevronRight } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import Image from "next/image";
@@ -18,6 +19,7 @@ import {
 } from "@/api/report";
 
 export default function MyReports() {
+  const { apiCall, setApiCall } = useStore();
   const [activeTab, setActiveTab] = useState("all");
   const [sortBy, setSortBy] = useState("date");
   const [currentPage, setCurrentPage] = useState(1);
@@ -82,17 +84,33 @@ export default function MyReports() {
     offset = (currentPage - 1) * 3,
   } = {}) => {
     try {
-      // Call shared helper and log response (do not set UI state)
+      // Prefer centralized store method if available
       let XIOGuardToken = "3454345";
+      if (apiCall?.reports?.fetchReports) {
+        const res = await apiCall.reports.fetchReports(XIOGuardToken, {
+          type,
+          limit,
+          offset,
+        });
+        console.log("getReports (via store) response:", res);
+        return res;
+      }
+
+      // Fallback to local helper
       const res = await getReports(XIOGuardToken, {
         type,
         limit,
         offset,
-        // pass date filters for server side if supported; helpers will ignore unknown keys
-        // from: fromDate ? fromDate.toISOString() : undefined,
-        // to: toDate ? toDate.toISOString() : undefined,
       });
       console.log("getReports (shared) response:", res);
+      // store reports centrally (fallback)
+      setApiCall((prev) => ({
+        ...prev,
+        monitoring: {
+          ...prev.monitoring,
+          reports: res,
+        },
+      }));
       return res;
     } catch (err) {
       console.error("fetchReports error:", err);
@@ -123,6 +141,14 @@ export default function MyReports() {
   const getReportStatus = async (reportId) => {
     let XIOGuardToken = "3454345";
     try {
+      if (apiCall?.reports?.getReportStatus) {
+        const res = await apiCall.reports.getReportStatus(
+          reportId,
+          XIOGuardToken
+        );
+        console.log(`apiGetReportStatus (via store) for ${reportId}:`, res);
+        return res;
+      }
       const res = await apiGetReportStatus(reportId, XIOGuardToken);
       console.log(`apiGetReportStatus for ${reportId}:`, res);
       return res;
@@ -136,15 +162,28 @@ export default function MyReports() {
     try {
       let XIOGuardToken = "3454345";
       let res;
-      if (format === "pdf")
-        res = await exportReportPdf(reportId, XIOGuardToken);
-      else if (format === "csv")
-        res = await exportReportCsv(reportId, XIOGuardToken);
-      else if (format === "flagged")
-        res = await exportFlaggedCsv(reportId, XIOGuardToken);
-      else {
-        console.warn("Unsupported export format:", format);
-        return null;
+      if (apiCall?.reports) {
+        if (format === "pdf")
+          res = await apiCall.reports.exportPdf(reportId, XIOGuardToken);
+        else if (format === "csv")
+          res = await apiCall.reports.exportCsv(reportId, XIOGuardToken);
+        else if (format === "flagged")
+          res = await apiCall.reports.exportFlaggedCsv(reportId, XIOGuardToken);
+        else {
+          console.warn("Unsupported export format:", format);
+          return null;
+        }
+      } else {
+        if (format === "pdf")
+          res = await exportReportPdf(reportId, XIOGuardToken);
+        else if (format === "csv")
+          res = await exportReportCsv(reportId, XIOGuardToken);
+        else if (format === "flagged")
+          res = await exportFlaggedCsv(reportId, XIOGuardToken);
+        else {
+          console.warn("Unsupported export format:", format);
+          return null;
+        }
       }
 
       // The shared helpers are expected to return blob for file exports; log details

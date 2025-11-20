@@ -26,12 +26,22 @@ export const loginProfile = async (loginData) => {
     body: JSON.stringify(loginData),
   });
 };
+// auth_me
 export const authMe = async (access_token) => {
   if (!access_token) throw new Error("No access token provided");
   return apiFetch("/auth/me", {
     headers: {
       authorization: `Bearer ${access_token}`,
     },
+  });
+};
+// refresh_token
+export const refreshToken = async (refresh_token) => {
+  if (!refresh_token) throw new Error("No refresh token provided");
+  let device = await getDeviceDetails();
+  return apiFetch("/auth/refresh", {
+    method: "POST",
+    body: JSON.stringify({ refresh_token, device }),
   });
 };
 // Get account profile
@@ -44,22 +54,43 @@ export const getProfile = async (access_token) => {
 };
 
 // Update account profile
-export const updateProfile = async (profileData) => {
+export const updateProfile = async (access_token, profileData) => {
   return apiFetch("/account", {
     method: "PUT",
     body: JSON.stringify(profileData),
+    headers: {
+      authorization: `Bearer ${access_token}`,
+    },
   });
 };
 
 // Change password
-export const changePassword = async (currentPassword, newPassword) => {
-  return apiFetch("/account/password", {
-    method: "POST",
-    body: JSON.stringify({
-      current_password: currentPassword,
-      new_password: newPassword,
-    }),
-  });
+export const changePassword = async (
+  access_token,
+  currentPassword,
+  newPassword
+) => {
+  try {
+    console.log(access_token);
+    
+    return await apiFetch("/account/password", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${access_token}`,
+      },
+      body: JSON.stringify({
+        current_password: currentPassword,
+        new_password: newPassword,
+      }),
+    });
+  } catch (err) {
+    // apiFetch calls response.json(); a 204 No Content will throw a SyntaxError when parsing JSON.
+    // Treat that as success (204 processed) and return a status marker.
+    if (err instanceof SyntaxError) {
+      return { status: 204 };
+    }
+    throw err;
+  }
 };
 
 // Get active sessions

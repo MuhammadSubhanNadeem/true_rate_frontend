@@ -8,8 +8,10 @@ import { PerformanceTrend } from "@/components/dashboard/overview/performance-tr
 import { QuickActions } from "@/components/dashboard/overview/quick-actions";
 import { RecentActivity } from "@/components/dashboard/overview/recent-activity";
 import { useEffect } from "react";
+import { useStore } from "@/hooks/useStore";
 
 export default function OverviewPage() {
+  const { apiCall, setApiCall } = useStore();
   useEffect(() => {
     const fetchAll = async () => {
       const XIOGuardToken = "482374982374093274";
@@ -21,6 +23,14 @@ export default function OverviewPage() {
         ]);
         console.log("Fetched metrics:", metricsData);
         console.log("Fetched report:", reportData);
+        setApiCall((prev) => ({
+          ...prev,
+          monitoring: {
+            ...prev.monitoring,
+            metrics: metricsData,
+            latestReport: reportData,
+          },
+        }));
       } catch (error) {
         console.error("Error fetching data:", error);
       }

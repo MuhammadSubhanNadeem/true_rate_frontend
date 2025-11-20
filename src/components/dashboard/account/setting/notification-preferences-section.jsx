@@ -1,31 +1,82 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "../../../../components/ui/button";
 import { Checkbox } from "../../../../components/ui/checkbox";
+import { updateProfile } from "@/api/account";
+import { loader } from "@/lib/loader";
 
-export default function NotificationPreferencesSection() {
+export default function NotificationPreferencesSection({
+  notifications,
+  profile,
+  onUpdate,
+}) {
   const [preferences, setPreferences] = useState({
-    emailReportReady: true,
-    emailUploadDue: true,
-    monthlyReports: true,
-    slackNotifications: false,
+    report_ready: true,
+    upload_due: true,
+    monitoring_report: true,
+    billing_alerts: false,
   });
+
+  useEffect(() => {
+    if (notifications) {
+      setPreferences({
+        report_ready: notifications.report_ready ?? true,
+        upload_due: notifications.upload_due ?? true,
+        monitoring_report: notifications.monitoring_report ?? true,
+        billing_alerts: notifications.billing_alerts ?? false,
+      });
+    }
+  }, [notifications]);
 
   const handleCheckedChange = (key, value) => {
     // Normalize to boolean
     setPreferences((prev) => ({ ...prev, [key]: value === true }));
   };
 
-  const handleSavePreferences = () => {
-    console.log("Preferences saved:", preferences);
+  const handleSavePreferences = async () => {
+    try {
+      loader.show();
+      const tokenData = localStorage.getItem("tokens");
+      const access_token = tokenData
+        ? JSON.parse(tokenData).access_token
+        : null;
+
+      if (!access_token) {
+        loader.hide();
+        console.error("No access token found");
+        return;
+      }
+
+      const payload = {
+        profile: {
+          first_name: profile?.first_name || "",
+          last_name: profile?.last_name || "",
+          company: profile?.company || "",
+          phone: profile?.phone || "",
+        },
+        notifications: preferences,
+      };
+
+      await updateProfile(access_token, payload);
+      loader.hide();
+      console.log("Notification preferences saved successfully");
+
+      // Notify parent to refresh data
+      if (onUpdate) {
+        onUpdate();
+      }
+    } catch (error) {
+      loader.hide();
+      console.error("Error saving notification preferences:", error);
+    }
   };
 
   const items = [
-    { key: "emailReportReady", label: "Email when report is ready" },
-    { key: "emailUploadDue", label: "Email when upload is due" },
-    { key: "monthlyReports", label: "Monthly monitoring reports" },
-    { key: "slackNotifications", label: "Slack notifications" },
+    { key: "report_ready", label: "Email when report is ready" },
+    { key: "upload_due", label: "Email when upload is due" },
+    { key: "monitoring_report", label: "Monthly monitoring reports" },
+    { key: "billing_alerts", label: "Billing alerts" },
   ];
 
   return (
