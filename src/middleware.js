@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { verifyEmail } from "./api/account";
-import toast from "react-hot-toast";
 
 export async function middleware(req) {
   const url = req.nextUrl;

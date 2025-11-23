@@ -16,7 +16,7 @@ import {
   exportFlaggedCsv,
 } from "@/api/report";
 import { loader } from "@/lib/loader";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { createContext, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 
@@ -34,6 +34,7 @@ const INITIAL_USER_STATE = {
 
 export function MainStore({ children }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [user, setUser] = useState(INITIAL_USER_STATE);
   const [isLoading, setIsLoading] = useState(true);
   const INITIAL_API_CALL = {
@@ -225,13 +226,13 @@ export function MainStore({ children }) {
   };
 
   useEffect(() => {
-    authMeHandler(setUser, router, setIsLoading).catch((error) => {
-      console.error("Auth initialization failed:", error);
-      setIsLoading(false);
-    });
+    if (pathname.startsWith("/dashboard")) { 
+      authMeHandler(setUser, router, setIsLoading).catch((error) => {
+        console.error("Auth initialization failed:", error);
+        setIsLoading(false);
+      });
+    }
   }, [router]);
-
-  // merge state data with methods so components can call `apiCall.account.fetchProfile()`
   const combinedApiCall = {
     ...apiCall,
     account: {
