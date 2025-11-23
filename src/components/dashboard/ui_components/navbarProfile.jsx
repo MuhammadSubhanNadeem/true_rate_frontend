@@ -12,6 +12,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useEffect, useState } from "react";
 import { useStore } from "@/hooks/useStore";
+import { useRouter } from "next/navigation";
 
 export function NavbarProfile({
   fullName,
@@ -19,7 +20,15 @@ export function NavbarProfile({
   avatarFallback,
   avatarImage,
 }) {
-  const { user } = useStore();
+  const { user, setUser } = useStore();
+  const router = useRouter();
+  function logoutHandler() {
+    localStorage.removeItem("tokens");
+    setUser(null);
+    document.cookie =
+      "isSignin=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+    router.push("/signin");
+  }
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -58,7 +67,10 @@ export function NavbarProfile({
           Settings
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem className="text-red-500 bg-white hover:!bg-gray-200 hover:!text-red-500 cursor-pointer">
+        <DropdownMenuItem
+          onClick={logoutHandler}
+          className="text-red-500 bg-white hover:!bg-gray-200 hover:!text-red-500 cursor-pointer"
+        >
           Logout
         </DropdownMenuItem>
       </DropdownMenuContent>

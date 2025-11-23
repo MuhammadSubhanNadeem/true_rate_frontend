@@ -1,22 +1,16 @@
 "use client";
-import { connectStripe } from "@/api/account";
 import { uploadCsv } from "@/api/upload";
 import { FileUploadArea } from "@/components/dashboard/upload-new-scan/file-upload-area";
+import { Button } from "@/components/ui/button";
+import { useStore } from "@/hooks/useStore";
 import { useState, useRef } from "react";
 
 export default function DashboardEntryPage() {
+  const { apiCall } = useStore();
   const [file, setFile] = useState(null);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef(null);
   const dragCounter = useRef(0);
-  async function handleConnectStripe() {
-    let user = JSON.parse(localStorage.getItem("user"));
-    let authorizationCode = user?.merchant_id;
-    let state = "";
-    let response = await connectStripe(authorizationCode, state);
-    console.log(response);
-  }
-
   function handleDragEnter(e) {
     e.preventDefault();
     dragCounter.current += 1;
@@ -46,7 +40,7 @@ export default function DashboardEntryPage() {
     console.log(response);
   }
   return (
-    <main className="flex-1 overflow-auto bg-gray-100">
+    <main className="h-full flex-1 overflow-auto bg-gray-100">
       <div
         className="relative h-full flex items-center justify-center p-4 md:p-8"
         onDragEnter={handleDragEnter}
@@ -78,12 +72,22 @@ export default function DashboardEntryPage() {
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4 mb-12 items-center justify-center">
-              <button
-                onClick={handleConnectStripe}
-                className="common_button_style_to_r max-w-46 w-46 min-w-32 cursor-pointer py-0 h-12"
-              >
-                Connect Stripe
-              </button>
+              {apiCall?.account?.stripe_connection &&
+              apiCall?.account?.stripe_connection?.connected ? (
+                <button
+                  onClick={() => apiCall.account.disconnectStripeHandler()}
+                  className="max-w-46 w-46 min-w-32 h-12 text-red-500 font-bold border-2 border-red-500 rounded-md hover:bg-red-500/10 transition-colors duration-150 cursor-pointer"
+                >
+                  Disconnect Stripe
+                </button>
+              ) : (
+                <button
+                  onClick={() => apiCall.account.connectStripeHandler()}
+                  className="common_button_style_to_r max-w-46 w-46 min-w-32 cursor-pointer py-0 h-12"
+                >
+                  Connect Stripe
+                </button>
+              )}
               <button
                 onClick={() => {
                   console.log(fileInputRef.current);

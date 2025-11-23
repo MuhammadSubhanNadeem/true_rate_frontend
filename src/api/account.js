@@ -26,6 +26,33 @@ export const loginProfile = async (loginData) => {
     body: JSON.stringify(loginData),
   });
 };
+//forgotPassword
+export const forgotPassword = async (loginData) => {
+  let deviceData = await getDeviceDetails();
+  loginData.device = deviceData;
+  return apiFetch("/auth/password-reset", {
+    method: "POST",
+    body: JSON.stringify(loginData),
+  });
+};
+//forgotPasswordVerify
+export const forgotPasswordVerify = async (token) => {
+  return apiFetch("/auth/password-reset/verify", {
+    method: "POST",
+    body: JSON.stringify({ token }),
+  });
+};
+//forgotPasswordVerify
+export const forgotPasswordConfirm = async (loginData) => {
+  let deviceData = await getDeviceDetails();
+  loginData.device = deviceData;
+  console.log(loginData);
+
+  return apiFetch("/auth/password-reset/confirm", {
+    method: "POST",
+    body: JSON.stringify(loginData),
+  });
+};
 // auth_me
 export const authMe = async (access_token) => {
   if (!access_token) throw new Error("No access token provided");
@@ -72,7 +99,7 @@ export const changePassword = async (
 ) => {
   try {
     console.log(access_token);
-    
+
     return await apiFetch("/account/password", {
       method: "POST",
       headers: {
@@ -107,25 +134,58 @@ export const revokeSessions = async (excludeSessionId = null) => {
 };
 
 // Toggle 2FA
-export const toggle2FA = async (enabled, otpCode = null, secret = null) => {
+export const toggle2FA = async (
+  access_token,
+  enabled,
+  otpCode = null,
+  secret = null
+) => {
   return apiFetch("/account/2fa", {
     method: "POST",
+    headers: {
+      authorization: `Bearer ${access_token}`,
+    },
     body: JSON.stringify({ enabled, otp_code: otpCode, secret }),
   });
 };
 
 // Connect Stripe
-export const connectStripe = async (authorizationCode, state = null) => {
+export const connectStripe = async (
+  access_token,
+  authorizationCode,
+  state = null
+) => {
   return apiFetch("/account/stripe/connect", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${authorizationCode}`,
+      Authorization: `Bearer ${access_token}`,
     },
     body: JSON.stringify({ authorization_code: authorizationCode, state }),
   });
 };
+// Stripe Onboard
+export const stripeOnboard = async (
+  access_token,
+  return_url,
+  refresh_url = ""
+) => {
+  return apiFetch("/account/stripe/onboard", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      authorization: `Bearer ${access_token}`,
+    },
+    body: JSON.stringify({ return_url, refresh_url }),
+  });
+};
 
 // Disconnect Stripe
-export const disconnectStripe = async () => {
-  return apiFetch("/account/stripe/disconnect", { method: "DELETE" });
+export const disconnectStripe = async (access_token, authorization_code) => {
+  return apiFetch("/account/stripe/disconnect", {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${access_token}`,
+    },
+    body: JSON.stringify({ authorization_code }),
+  });
 };

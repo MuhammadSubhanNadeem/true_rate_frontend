@@ -3,13 +3,23 @@ import { Button } from "../../../../components/ui/button";
 import { Badge } from "../../../../components/ui/badge";
 import { useEffect, useState } from "react";
 import ChangePasswordDialog from "./change-password-dialog";
-
+import TwoFactorDialog from "./two-factor-dialog";
+import DisableTwoFactorDialog from "./disable-two-factor-dialog";
+import * as speakeasy from "speakeasy";
 export default function SecuritySection({ security, sessions }) {
+  const [secret, setSecret] = useState(null);
   const [isChangeOpen, setIsChangeOpen] = useState(false);
+  const [is2FAOpen, setIs2FAOpen] = useState(false);
+  const [isDisable2FAOpen, setIsDisable2FAOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   useEffect(() => {
     console.log(security, sessions);
   }, [security]);
+  function enable2FAHandler() {
+    const secret = speakeasy.generateSecret({ length: 20 }).base32;
+    setSecret(secret);
+    setIs2FAOpen(true);
+  }
   return (
     <section className="bg-white border border-gray-200 rounded-lg p-6 sm:p-8">
       <h2 className="text-lg sm:text-xl font-semibold text-black mb-6">
@@ -56,13 +66,25 @@ export default function SecuritySection({ security, sessions }) {
               Status: {security?.two_factor_enabled ? "Enabled" : "Disabled"}
             </span>
           </div>
-          <Button
-            className={
-              "bg-accent hover:bg-accent/90 cursor-pointer rounded-md py-5 px-8 text-md"
-            }
-          >
-            Enable 2FA
-          </Button>
+          {security?.two_factor_enabled ? (
+            <Button
+              onClick={() => setIsDisable2FAOpen(true)}
+              className={
+                "text-red-500 border border-red-500 bg-transparent hover:bg-red-200/50 rounded-md px-8 py-5 cursor-pointer"
+              }
+            >
+              Disable 2FA
+            </Button>
+          ) : (
+            <Button
+              onClick={enable2FAHandler}
+              className={
+                "bg-accent hover:bg-accent/90 cursor-pointer rounded-md py-5 px-8 text-md"
+              }
+            >
+              Enable 2FA
+            </Button>
+          )}
         </div>
       </div>
 
@@ -183,6 +205,15 @@ export default function SecuritySection({ security, sessions }) {
       <ChangePasswordDialog
         open={isChangeOpen}
         onOpenChange={setIsChangeOpen}
+      />
+      <TwoFactorDialog
+        open={is2FAOpen}
+        onOpenChange={setIs2FAOpen}
+        secret={secret}
+      />
+      <DisableTwoFactorDialog
+        open={isDisable2FAOpen}
+        onOpenChange={setIsDisable2FAOpen}
       />
     </section>
   );

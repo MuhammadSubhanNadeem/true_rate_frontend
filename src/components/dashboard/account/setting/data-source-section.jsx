@@ -5,8 +5,17 @@ import { Button } from "../../../../components/ui/button";
 import { Badge } from "../../../../components/ui/badge";
 import Image from "next/image";
 
-export default function DataSourceSection({ stripeConnection }) {
-  const [stripeConnectionDetails, setStripeConnectionDetails] = useState({});
+export default function DataSourceSection({
+  stripeConnection,
+  onConnect,
+  onDisconnect,
+}) {
+  const [stripeConnectionDetails, setStripeConnectionDetails] = useState({
+    connected: false,
+    account_id: null,
+    status: "disconnected",
+    last_synced_at: null,
+  });
 
   useEffect(() => {
     if (stripeConnection && Object.keys(stripeConnection).length > 0) {
@@ -21,8 +30,6 @@ export default function DataSourceSection({ stripeConnection }) {
     }
   }, [stripeConnection]);
 
-  const connected = stripeConnectionDetails?.connected === true;
-
   return (
     <section className="bg-white border border-gray-200 rounded-lg p-6 sm:p-8">
       <h2 className="text-lg sm:text-xl font-semibold text-black mb-6">
@@ -33,7 +40,7 @@ export default function DataSourceSection({ stripeConnection }) {
         <div className="flex-1">
           <div className="text-black font-medium text-sm sm:text-base flex items-center gap-2 mb-1">
             <div className="w-5 h-5 rounded-full bg-transparent flex items-center justify-center flex-shrink-0 mt-0.5">
-              {connected ? (
+              {stripeConnectionDetails?.connected ? (
                 <Image
                   src={"/dashboard/account/tick.svg"}
                   width={15}
@@ -61,7 +68,7 @@ export default function DataSourceSection({ stripeConnection }) {
               )}
             </div>
             <p>
-              {connected
+              {stripeConnectionDetails?.connected
                 ? `Stripe connected (account: ${
                     stripeConnectionDetails.account_id || "-"
                   })`
@@ -69,7 +76,7 @@ export default function DataSourceSection({ stripeConnection }) {
             </p>
           </div>
 
-          {connected && (
+          {stripeConnectionDetails?.connected && (
             <p className="text-sm text-gray-700">
               Last sync:{" "}
               {stripeConnectionDetails.last_synced_at
@@ -84,20 +91,24 @@ export default function DataSourceSection({ stripeConnection }) {
         <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
           <Button
             variant="outline"
-            disabled={!connected}
-            className={`text-gray-700 rounded-md border border-gray-300 px-8 py-5 ${
-              !connected ? "opacity-50 cursor-not-allowed" : "hover:bg-gray-200"
+            disabled={stripeConnectionDetails?.connected}
+            onClick={onConnect}
+            className={`text-gray-700 rounded-md border border-gray-300 px-8 py-5 hover:bg-gray-200 ${
+              stripeConnectionDetails?.connected
+                ? "cursor-not-allowed"
+                : "cursor-pointer"
             }`}
           >
-            Reconnect
+            {stripeConnectionDetails?.connected ? "Reconnect" : "Connect"}
           </Button>
           <Button
             variant="danger-outline"
-            disabled={!connected}
+            disabled={!stripeConnectionDetails?.connected}
+            onClick={onDisconnect}
             className={`text-red-500 border border-red-500 rounded-md px-8 py-5 ${
-              !connected
+              !stripeConnectionDetails?.connected
                 ? "opacity-50 cursor-not-allowed"
-                : "hover:bg-red-200/50"
+                : "hover:bg-red-200/50 cursor-pointer"
             }`}
           >
             Disconnect

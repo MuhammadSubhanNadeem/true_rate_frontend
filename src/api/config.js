@@ -25,7 +25,17 @@ export const apiFetch = async (endpoint, options = {}) => {
     return response.blob();
   }
 
-  return response?.json();
+  if (response.status === 204) {
+    return null;
+  }
+
+  try {
+    return await response.json();
+  } catch (error) {
+    // If response body is empty or invalid JSON, return null or handle accordingly
+    // For 200 OK with empty body, this prevents the crash
+    return null;
+  }
 };
 
 export { API_BASE_URL, API_PREFIX };

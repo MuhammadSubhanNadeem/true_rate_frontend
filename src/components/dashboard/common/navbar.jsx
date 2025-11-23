@@ -1,9 +1,12 @@
-import Image from "next/image"
-import { NotificationBell } from "../ui_components/notificationBellIcon"
-import { NavbarProfile } from "../ui_components/navbarProfile"
-import { SidebarTrigger } from "@/components/ui/sidebar"
+"use client";
+import Image from "next/image";
+import { NotificationBell } from "../ui_components/notificationBellIcon";
+import { NavbarProfile } from "../ui_components/navbarProfile";
+import { SidebarTrigger } from "@/components/ui/sidebar";
+import { useRouter } from "next/navigation";
 
 export default function DashboardNavbar() {
+  let router = useRouter();
   return (
     <>
       <nav className="sticky top-0 z-40 w-full border-b border-border bg-background h-20">
@@ -11,7 +14,12 @@ export default function DashboardNavbar() {
           <div className="flex items-center gap-2">
             {/* Mobile sidebar trigger */}
 
-            <div className="h-fit w-16 sm:w-[85px] md:w-[90px]">
+            <div
+              onClick={() => {
+                router.push("/dashboard");
+              }}
+              className="h-fit w-16 sm:w-[85px] md:w-[90px] cursor-pointer"
+            >
               <Image
                 src="/true_rate_assets/logo.png"
                 width={200}
@@ -27,10 +35,15 @@ export default function DashboardNavbar() {
               count={15}
               className="cursor-pointer text-gray-700 hover:bg-gray-200 transition-all duration-150 h-6 w-6 sm:h-8 sm:w-8"
             />
-            <NavbarProfile fullName="John Smith" company="Acme Corporation" avatarFallback="JS" avatarImage="#" />
+            <NavbarProfile
+              fullName="John Smith"
+              company="Acme Corporation"
+              avatarFallback="JS"
+              avatarImage="#"
+            />
           </div>
         </div>
       </nav>
     </>
-  )
+  );
 }

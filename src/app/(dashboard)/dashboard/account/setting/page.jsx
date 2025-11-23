@@ -5,21 +5,10 @@ import NotificationPreferencesSection from "@/components/dashboard/account/setti
 import ProfileSection from "@/components/dashboard/account/setting/profile-section";
 import SecuritySection from "@/components/dashboard/account/setting/security-section";
 import DangerZoneSection from "@/components/dashboard/account/setting/danger-zone-section";
-import { useEffect } from "react";
-import { getProfile } from "@/api/account";
-import { loader } from "@/lib/loader";
 import { useStore } from "@/hooks/useStore";
 
 export default function AccountSettings() {
   const { apiCall } = useStore();
-
-  useEffect(() => {
-    // call centralized fetchProfile method on mount
-    if (apiCall?.account?.fetchProfile) {
-      apiCall.account.fetchProfile();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   return (
     <div className="min-h-screen bg-gray-100 p-4 md:p-6 lg:p-8 w-full">
@@ -45,6 +34,14 @@ export default function AccountSettings() {
           />
           <DataSourceSection
             stripeConnection={apiCall?.account?.stripe_connection}
+            onConnect={() =>
+              apiCall?.account?.connectStripeHandler &&
+              apiCall.account.connectStripeHandler()
+            }
+            onDisconnect={() =>
+              apiCall?.account?.disconnectStripeHandler &&
+              apiCall.account.disconnectStripeHandler()
+            }
           />
           <NotificationPreferencesSection
             notifications={apiCall?.account?.notifications}

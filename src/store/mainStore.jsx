@@ -1,6 +1,13 @@
 "use client";
 import { authMe, refreshToken } from "@/api/account";
-import { getProfile, updateProfile as apiUpdateProfile } from "@/api/account";
+import {
+  getProfile,
+  updateProfile as apiUpdateProfile,
+  stripeOnboard,
+  connectStripe,
+  disconnectStripe,
+  toggle2FA,
+} from "@/api/account";
 import {
   getMonitoringReport,
   regenerateReport,
@@ -65,6 +72,7 @@ export function MainStore({ children }) {
         loader.hide();
         return null;
       }
+
       const res = await getProfile(access_token);
       loader.hide();
       if (res?.profile) {
@@ -117,6 +125,153 @@ export function MainStore({ children }) {
       loader.hide();
       console.error("updateProfile error:", err);
       return null;
+    }
+  };
+
+  const connectStripeHandler = async () => {
+    try {
+      setTimeout(() => loader.show(), 0);
+      const tokens = getTokens();
+      if (!tokens?.access_token) {
+        loader.hide();
+        return;
+      }
+
+      let return_url = `${
+        process.env?.NEXT_PUBLIC_FRONTEND_URL || "http://localhost:3000"
+      }/dashboard/`;
+      let refresh_url = `${
+        process.env?.NEXT_PUBLIC_FRONTEND_URL || "http://localhost:3000"
+      }/dashboard/`;
+
+      let response = await stripeOnboard(
+        tokens.access_token,
+        return_url,
+        refresh_url
+      );
+      const account_id = response?.account_id;
+
+      if (account_id) {
+        let connectResponse = await connectStripe(
+          tokens.access_token,
+          account_id
+        );
+        console.log(connectResponse);
+
+        setApiCall((prev) => ({
+          ...prev,
+          account: {
+            ...prev.account,
+            stripe_connection: {
+              connected: true,
+              account_id: account_id,
+              status: "connected",
+              last_synced_at: new Date().toISOString(),
+            },
+          },
+        }));
+        loader.hide();
+        toast.success("Stripe connected successfully");
+        return;
+      }
+      loader.hide();
+      toast.error("Stripe connection failed");
+      return;
+    } catch (err) {
+      loader.hide();
+      console.error("connectStripeHandler error:", err);
+      toast.error("Stripe connection failed");
+    }
+  };
+
+  const disconnectStripeHandler = async () => {
+    try {
+      setTimeout(() => loader.show(), 0);
+      const tokens = getTokens();
+      if (!tokens?.access_token) {
+        loader.hide();
+        return;
+      }
+
+      const account_id = apiCall.account.stripe_connection?.account_id;
+      if (!account_id) {
+        setTimeout(() => loader.hide(), 0);
+        console.error("No account_id to disconnect");
+        toast.error("No account_id to disconnect");
+        return;
+      }
+
+      await disconnectStripe(tokens.access_token, account_id);
+
+      setApiCall((prev) => ({
+        ...prev,
+        account: {
+          ...prev.account,
+          stripe_connection: {
+            connected: false,
+            account_id: null,
+            status: "disconnected",
+            last_synced_at: null,
+          },
+        },
+      }));
+      loader.hide();
+      toast.success("Stripe disconnected successfully");
+    } catch (err) {
+      loader.hide();
+      console.error("disconnectStripeHandler error:", err);
+      toast.error("Stripe disconnection failed");
+    }
+  };
+
+  const toggle2FAHandler = async (enabled, otpCode = null, secret = null) => {
+    try {
+      setTimeout(() => loader.show(), 0);
+      const tokens = getTokens();
+      if (!tokens?.access_token) {
+        loader.hide();
+        return false;
+      }
+
+      const res = await toggle2FA(
+        tokens.access_token,
+        enabled,
+        otpCode,
+        secret
+      );
+
+      if (res?.detail && res?.status) {
+        loader.hide();
+        toast.error(res.detail || "Verification failed");
+        return false;
+      }
+
+      // Assuming successful response means 2FA is enabled/disabled
+      // Update local state
+      setApiCall((prev) => ({
+        ...prev,
+        account: {
+          ...prev.account,
+          security: {
+            ...prev.account.security,
+            two_factor_enabled: enabled,
+            last_password_change: new Date().toISOString(), // As requested, update this too
+          },
+        },
+      }));
+
+      loader.hide();
+      toast.success(
+        enabled
+          ? "Two-factor authentication enabled successfully"
+          : "Two-factor authentication disabled"
+      );
+      return true;
+    } catch (err) {
+      loader.hide();
+      console.error("toggle2FAHandler error:", err);
+      toast.error("Failed to update 2FA settings");
+      return false;
     }
   };
 
@@ -226,19 +381,30 @@ export function MainStore({ children }) {
   };
 
   useEffect(() => {
-    if (pathname.startsWith("/dashboard")) { 
-      authMeHandler(setUser, router, setIsLoading).catch((error) => {
-        console.error("Auth initialization failed:", error);
-        setIsLoading(false);
-      });
+    if (pathname.startsWith("/dashboard")) {
+      authMeHandler(setUser, router, setIsLoading, fetchProfile).catch(
+        (error) => {
+          console.error("Auth initialization failed:", error);
+          setIsLoading(false);
+        }
+      );
+
+      // Fetch profile if it's empty
+      if (Object.keys(apiCall.account.profile).length === 0) {
+        fetchProfile();
+      }
     }
-  }, [router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
   const combinedApiCall = {
     ...apiCall,
     account: {
       ...apiCall.account,
       fetchProfile,
       updateProfile,
+      connectStripeHandler,
+      disconnectStripeHandler,
+      toggle2FAHandler,
     },
     monitoring: {
       ...apiCall.monitoring,
@@ -286,12 +452,7 @@ function clearAuth(router) {
   router.push("/signin");
 }
 
-async function authMeHandler(
-  setUser,
-  router,
-  setIsLoading,
-  fetchProfile = null
-) {
+async function authMeHandler(setUser, router, setIsLoading, fetchProfile) {
   try {
     const tokens = getTokens();
 
@@ -304,6 +465,7 @@ async function authMeHandler(
 
     const authMeResponse = await authMe(tokens.access_token);
 
+    // Check for invalid token error
     if (authMeResponse?.detail === "Invalid authentication token") {
       if (!tokens.refresh_token) {
         clearAuth(router);
@@ -312,6 +474,17 @@ async function authMeHandler(
         return;
       }
       await refreshTokenHandler(router, setUser, setIsLoading, fetchProfile);
+      return;
+    }
+
+    // Check for session expired error
+    if (
+      authMeResponse?.status === 401 &&
+      authMeResponse?.type === "/errors/auth/session_expired"
+    ) {
+      clearAuth(router);
+      toast.error("Session expired. Please sign in again.");
+      setIsLoading(false);
       return;
     }
 
@@ -326,12 +499,15 @@ async function authMeHandler(
         phone_number: authMeResponse.user.phone_number || "",
       });
     } else {
-      throw new Error("Invalid user data received");
+      // If response is not what we expect but not an explicit error we handled
+      console.error("Unexpected authMe response:", authMeResponse);
+      // Optional: decide if we should clear auth here or just log it
     }
   } catch (error) {
     console.error("Authentication error:", error);
     setUser(INITIAL_USER_STATE);
-    toast.error("Authentication failed. Please try again.");
+    // Don't clear auth on generic network errors to allow retry
+    // toast.error("Authentication failed. Please try again.");
   } finally {
     setIsLoading(false);
   }
@@ -355,13 +531,25 @@ async function refreshTokenHandler(
 
     const refreshedData = await refreshToken(tokens.refresh_token);
 
+    // Check for session expired error during refresh
+    if (
+      refreshedData?.status === 401 &&
+      refreshedData?.type === "/errors/auth/session_expired"
+    ) {
+      clearAuth(router);
+      toast.error("Session expired. Please sign in again.");
+      setIsLoading(false);
+      return;
+    }
+
     if (refreshedData?.tokens && refreshedData?.user) {
       localStorage.setItem("tokens", JSON.stringify(refreshedData.tokens));
-      localStorage.setItem("user", JSON.stringify(refreshedData.user));
-      // Run authMeHandler and fetchProfile in parallel so both user and account data are fresh
-      const promises = [authMeHandler(setUser, router, setIsLoading)];
-      if (typeof fetchProfile === "function") promises.push(fetchProfile());
-      await Promise.all(promises);
+      // Optionally update user data from refresh response if provided
+      // localStorage.setItem("user", JSON.stringify(refreshedData.user));
+
+      // Retry authMe with new token
+      // We pass fetchProfile to ensure it runs after successful re-auth
+      await authMeHandler(setUser, router, setIsLoading, fetchProfile);
     } else {
       clearAuth(router);
       toast.error("Session expired. Please sign in again.");

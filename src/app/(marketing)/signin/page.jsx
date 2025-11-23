@@ -10,46 +10,93 @@ import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
 import { useStore } from "@/hooks/useStore";
 
+import MfaLoginDialog from "@/components/auth/mfa-login-dialog";
+import ForgotPasswordDialog from "@/components/auth/forgot-password-dialog";
+
 export default function SignInPage() {
   const { setUser } = useStore();
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [showMfaDialog, setShowMfaDialog] = useState(false);
+  const [showForgotPasswordDialog, setShowForgotPasswordDialog] =
+    useState(false);
+  const [tempLoginData, setTempLoginData] = useState(null);
   const router = useRouter();
+
+  async function handleLoginSuccess(response) {
+    localStorage.setItem("tokens", JSON.stringify(response?.tokens));
+    setUser({
+      id: response?.user?.id,
+      first_name: response?.user?.first_name,
+      last_name: response?.user?.last_name,
+      email: response?.user?.email,
+      merchant_id: response?.user?.merchant_id,
+      role: response?.user?.role,
+    });
+    document.cookie = "isSignin=true; path=/";
+    loader.hide();
+    toast.success("Login Successfully");
+    router.push("/dashboard");
+  }
+
   async function loginFormHandler(e) {
     e.preventDefault();
     loader.show();
     let loginFormData = new FormData(e.target);
     let loginData = Object.fromEntries(loginFormData);
     loginData.remember_me = rememberMe;
-    console.log(loginData);
 
     let response = await loginProfile(loginData);
-    if (response?.status && response?.status !== 200) {
-      if (typeof response?.detail !== "string") {
-        toast.error("Incorrect Email or Password!");
-        loader.hide();
-        return;
-      }
-      toast.error(response?.detail);
+
+    if (
+      response?.status === 403 &&
+      response?.type === "/errors/auth/mfa_required"
+    ) {
+      setTempLoginData(loginData);
+      setShowMfaDialog(true);
       loader.hide();
       return;
     }
-    if (response?.user?.id && response?.tokens?.access_token) {
-      localStorage.setItem("tokens", JSON.stringify(response?.tokens));
-      setUser({
-        id: response?.user?.id,
-        first_name: response?.user?.first_name,
-        last_name: response?.user?.last_name,
-        email: response?.user?.email,
-        merchant_id: response?.user?.merchant_id,
-        role: response?.user?.role,
-      });
-      document.cookie = "isSignin=true; path=/";
-      e.target.reset();
+
+    if (response?.detail && typeof response?.detail === "string") {
+      toast.error(response?.detail);
       loader.hide();
-      toast.success("Login Successfully");
-      router.push("/dashboard");
       return;
+    } else if (response?.detail && typeof response?.detail === "array") {
+      toast.error(response?.detail[0]?.msg);
+      loader.hide();
+      return;
+    } else if (response?.user?.id && response?.tokens?.access_token) {
+      await handleLoginSuccess(response);
+      e.target.reset();
+      return;
+    } else {
+      toast.error("Something went wrong");
+      loader.hide();
+      return;
+    }
+  }
+
+  async function handleMfaSubmit(otpCode) {
+    if (!tempLoginData) return;
+
+    const loginDataWithMfa = {
+      ...tempLoginData,
+      otp_code: otpCode,
+    };
+
+    let response = await loginProfile(loginDataWithMfa);
+
+    if (response?.detail && typeof response?.detail === "string") {
+      toast.error(response?.detail);
+      return;
+    } else if (response?.user?.id && response?.tokens?.access_token) {
+      setShowMfaDialog(false);
+      setTempLoginData(null);
+      await handleLoginSuccess(response);
+      return;
+    } else {
+      toast.error("Invalid verification code");
     }
   }
   return (
@@ -133,12 +180,13 @@ export default function SignInPage() {
               />
               <span className="text-sm text-gray-600">Remember me</span>
             </label>
-            <Link
-              href="#"
-              className="text-sm text-accent hover:text-accent/80 font-medium underline"
+            <button
+              type="button"
+              onClick={() => setShowForgotPasswordDialog(true)}
+              className="text-sm text-accent hover:text-accent/80 font-medium underline bg-transparent border-none cursor-pointer"
             >
               Forgot Password?
-            </Link>
+            </button>
           </div>
 
           {/* Sign In Button */}
@@ -231,6 +279,15 @@ export default function SignInPage() {
           </p>
         </div>
       </div>
+      <MfaLoginDialog
+        open={showMfaDialog}
+        onOpenChange={setShowMfaDialog}
+        onSubmit={handleMfaSubmit}
+      />
+      <ForgotPasswordDialog
+        open={showForgotPasswordDialog}
+        onOpenChange={setShowForgotPasswordDialog}
+      />
     </div>
   );
 }
