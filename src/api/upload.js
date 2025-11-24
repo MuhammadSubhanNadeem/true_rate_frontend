@@ -1,18 +1,76 @@
-import { apiFetch } from "./config";
+import { apiFetch, API_BASE_URL, API_PREFIX } from "./config";
 
 // Upload CSV directly
-export const uploadCsv = async (file, merchantId, format = "auto") => {
-  const formData = new FormData();
-  formData.append("file", file);
-  formData.append("merchant_id", merchantId);
-  formData.append("format", format);
-  console.log(file, merchantId, format);
+// Upload CSV directly
+export const uploadCsv = async (
+  file,
+  merchantId,
+  format = "auto",
+  onProgress
+) => {
+  return new Promise((resolve, reject) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("merchant_id", merchantId);
+    formData.append("format", format);
+    console.log(file, merchantId, format);
 
-  return apiFetch("/ingest/csv", {
-    method: "POST",
-    body: formData,
-    headers: {}, // Let browser set Content-Type for FormData
-    // headers: { "Content-Type": "multipart/form-data" }, // Let browser set Content-Type for FormData
+    const xhr = new XMLHttpRequest();
+    const url = `${API_BASE_URL}${API_PREFIX}/ingest/csv`;
+
+    xhr.open("POST", url);
+
+    // Add headers from config logic (except Content-Type for FormData)
+    xhr.setRequestHeader(
+      "X-Trace-Id",
+      `trace-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+    );
+    // Add auth token if available (assuming it's stored in localStorage like in mainStore)
+    try {
+      const tokens = localStorage.getItem("tokens");
+      if (tokens) {
+        const parsed = JSON.parse(tokens);
+        if (parsed?.access_token) {
+          xhr.setRequestHeader(
+            "Authorization",
+            `Bearer ${parsed.access_token}`
+          );
+        }
+      }
+    } catch (e) {
+      console.error("Error getting token for upload", e);
+    }
+
+    if (onProgress) {
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) {
+          const percentComplete = Math.round(
+            (event.loaded / event.total) * 100
+          );
+          onProgress(percentComplete);
+        }
+      };
+    }
+
+    xhr.onload = () => {
+      if (xhr.status === 204) {
+        resolve(null);
+        return;
+      }
+      try {
+        const response = JSON.parse(xhr.responseText);
+        resolve(response);
+      } catch (e) {
+        // If response is not JSON or empty
+        resolve(null);
+      }
+    };
+
+    xhr.onerror = () => {
+      reject(new Error("Network error during upload"));
+    };
+
+    xhr.send(formData);
   });
 };
 

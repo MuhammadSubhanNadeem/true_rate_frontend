@@ -14,10 +14,13 @@ export const FileUploadArea = forwardRef(
     },
     ref
   ) => {
+    // State definitions
     const [isDragging, setIsDragging] = useState(false);
     const [fileName, setFileName] = useState("");
     const [uploadProgress, setUploadProgress] = useState(0);
-    const [isUploading, setIsUploading] = useState(false);
+    const [isSimulating, setIsSimulating] = useState(false);
+    const [isReady, setIsReady] = useState(false);
+    const [isRealUploading, setIsRealUploading] = useState(false);
 
     useEffect(() => {
       if (isDraggingFile !== undefined) {
@@ -60,14 +63,12 @@ export const FileUploadArea = forwardRef(
 
     const startUpload = async (file) => {
       setFileName(file.name);
-      setIsUploading(true);
+      setIsSimulating(true);
       setUploadProgress(0);
+      setIsReady(false);
       if (setFile) setFile(file);
-      // =============================
-      // SIMULATED UPLOAD PROGRESS BAR
-      // Replace this with your actual API call below
-      // =============================
 
+      // Simulated progress for "reading" the file
       let progress = 0;
       const interval = setInterval(() => {
         progress += 5;
@@ -75,28 +76,13 @@ export const FileUploadArea = forwardRef(
 
         if (progress >= 100) {
           clearInterval(interval);
-          setIsUploading(false);
+          setIsSimulating(false);
+          setIsReady(true);
         }
-      }, 100);
-
-      // =============================
-      // REAL API UPLOAD (replace above block)
-      // For example using axios:
-      //
-      // const formData = new FormData();
-      // formData.append("file", file);
-      //
-      // await axios.post('/api/upload', formData, {
-      //   onUploadProgress: (e) => {
-      //     const percent = Math.round((e.loaded / e.total) * 100);
-      //     setUploadProgress(percent);
-      //   }
-      // })
-      // .finally(() => setIsUploading(false));
-      // =============================
+      }, 50);
     };
 
-    const hideDefaultText = isUploading || fileName;
+    const hideDefaultText = isSimulating || fileName;
 
     return (
       <div
@@ -150,21 +136,28 @@ export const FileUploadArea = forwardRef(
             <div className="mt-3 w-full bg-gray-200 h-2 rounded-full overflow-hidden">
               <div
                 className="h-full bg-orange-500 transition-all duration-200"
-                style={{ width: `${uploadProgress * 2}%` }}
+                style={{ width: `${uploadProgress}%` }}
               />
             </div>
 
             <p className="text-xs text-gray-600 mt-1">{uploadProgress}%</p>
-            {typeof uploadCsvApiHandler === "function" && (
+            {isReady && typeof uploadCsvApiHandler === "function" && (
               <button
                 type="button"
                 onClick={(e) => {
-                  e.stopPropagation(); // IMPORTANT FIX
-                  uploadCsvApiHandler();
+                  e.stopPropagation();
+                  setIsRealUploading(true);
+                  setUploadProgress(0); // Reset for real upload
+                  uploadCsvApiHandler((progress) => {
+                    setUploadProgress(progress);
+                  }).finally(() => {
+                    setIsRealUploading(false);
+                  });
                 }}
-                className="max-w-46 w-46 min-w-32 h-12 text-accent font-bold border-2 border-accent rounded-md hover:bg-accent/10 transition-colors duration-150 cursor-pointer"
+                disabled={isRealUploading}
+                className="max-w-46 w-46 min-w-32 h-12 text-accent font-bold border-2 border-accent rounded-md hover:bg-accent/10 transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Send CSV
+                {isRealUploading ? "Sending..." : "Send CSV"}
               </button>
             )}
           </div>

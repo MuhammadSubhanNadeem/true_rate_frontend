@@ -1,5 +1,7 @@
 "use client";
 import { uploadCsv } from "@/api/upload";
+import toast from "react-hot-toast";
+import { loader } from "@/lib/loader";
 import { FileUploadArea } from "@/components/dashboard/upload-new-scan/file-upload-area";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/hooks/useStore";
@@ -33,11 +35,31 @@ export default function DashboardEntryPage() {
     //   setFile(e.dataTransfer.files[0]);
     // }
   }
-  async function uploadCsvApiHandler() {
+
+  async function uploadCsvApiHandler(onProgress) {
     if (!file) return;
     let merchantId = "18c4a4e6-a371-45ac-b89c-408281c2383c";
-    let response = await uploadCsv(file, merchantId);
-    console.log(response);
+
+    try {
+      loader.show();
+      let response = await uploadCsv(file, merchantId, "auto", onProgress);
+      console.log(response);
+
+      if (response?.success) {
+        setIsDragging(false);
+        setFile(null);
+        toast.success("CSV uploaded successfully");
+      } else {
+        const errorMessage =
+          response?.error?.message || response?.detail || "Upload failed";
+        toast.error(errorMessage);
+      }
+    } catch (error) {
+      console.error("Upload error:", error);
+      toast.error("An unexpected error occurred during upload");
+    } finally {
+      loader.hide();
+    }
   }
   return (
     <main className="h-full flex-1 overflow-auto bg-gray-100">
