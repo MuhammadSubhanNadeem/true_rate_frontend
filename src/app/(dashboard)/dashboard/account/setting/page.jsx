@@ -6,6 +6,7 @@ import ProfileSection from "@/components/dashboard/account/setting/profile-secti
 import SecuritySection from "@/components/dashboard/account/setting/security-section";
 import DangerZoneSection from "@/components/dashboard/account/setting/danger-zone-section";
 import { useStore } from "@/hooks/useStore";
+import { useCallback, useEffect } from "react";
 
 export default function AccountSettings() {
   const { apiCall } = useStore();

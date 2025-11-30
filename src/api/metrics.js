@@ -1,19 +1,30 @@
 import { apiFetch } from "./config";
 
 // Get metrics
-export const getMetrics = async (XIOGuardToken,options = {}) => {
-  const params = new URLSearchParams({
-    window: options.window || "rolling_30",
-    merchant_id: options.merchantId || "",
-    date_from: options.dateFrom || "",
-    date_to: options.dateTo || "",
-    include_deltas: (options.includeDeltas !== false).toString(),
-    segments: options.segments || "brand,funding",
-  });
+export const getMetrics = async (XIOGuardToken, options = {}) => {
+  const params = new URLSearchParams();
+
+  // Required parameters
+  if (!options.merchantId) {
+    throw new Error("merchant_id is required");
+  }
+  params.append("merchant_id", options.merchantId);
+
+  // Optional parameters with defaults
+  if (options.window) params.append("window", options.window);
+  else params.append("window", "rolling_30"); // default
+
+  if (options.dateFrom) params.append("date_from", options.dateFrom);
+  if (options.dateTo) params.append("date_to", options.dateTo);
+
+  params.append("include_deltas", (options.includeDeltas !== false).toString());
+
+  if (options.segments) params.append("segments", options.segments);
+  else params.append("segments", "brand,funding"); // default
+
   return apiFetch(`/metrics?${params.toString()}`, {
     headers: {
       "X-IOGuard-Token": XIOGuardToken,
-      // "X-IOGuard-Token": "",
     },
   });
 };

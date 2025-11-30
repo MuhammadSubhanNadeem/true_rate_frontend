@@ -3,25 +3,41 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import toast from "react-hot-toast";
 
-export default function VisaCardInput({ onChange, onValid, initial }) {
+export default function VisaCardInput({ onSubmit, isSubmitting, initial }) {
   const [name, setName] = useState(initial?.name || "");
   const [number, setNumber] = useState(formatCardNumber(initial?.number || ""));
   const [expiry, setExpiry] = useState(formatExpiry(initial?.expiry || ""));
   const [cvc, setCvc] = useState(initial?.cvc || "");
+  const [isValid, setIsValid] = useState(false);
 
   const plainNumber = number.replace(/\s+/g, "");
 
   useEffect(() => {
-    const data = { name, number: plainNumber, expiry, cvc };
-    if (onChange) onChange(data);
     const valid =
       isCardNumberValid(plainNumber) &&
       isExpiryValid(expiry) &&
       isCvcValid(cvc) &&
       name.trim().length > 1;
-    if (onValid) onValid(valid, data);
-  }, [name, number, expiry, cvc]);
+    setIsValid(valid);
+  }, [plainNumber, expiry, cvc, name]);
+
+  const handleSubmit = () => {
+    if (!isValid) {
+      toast.error("Please fill valid card details");
+      return;
+    }
+
+    if (typeof onSubmit === "function") {
+      onSubmit({
+        name,
+        number: plainNumber,
+        expiry,
+        cvc,
+      });
+    }
+  };
 
   return (
     <Card className="p-0 space-y-0 border-none shadow-none bg-transparent">
@@ -91,22 +107,11 @@ export default function VisaCardInput({ onChange, onValid, initial }) {
       </div>
 
       <Button
-        className="w-full h-11 rounded-md text-base font-medium bg-accent hover:bg-accent/90 cursor-pointer"
-        onClick={() => {
-          const data = { name, number: plainNumber, expiry, cvc };
-          if (
-            isCardNumberValid(plainNumber) &&
-            isExpiryValid(expiry) &&
-            isCvcValid(cvc) &&
-            name.trim().length > 1
-          ) {
-            alert("Card looks valid — send to gateway");
-          } else {
-            alert("Please fill valid card details");
-          }
-        }}
+        className="w-full h-11 rounded-md text-base font-medium bg-accent hover:bg-accent/90 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        onClick={handleSubmit}
+        disabled={isSubmitting}
       >
-        Update Card Details
+        {isSubmitting ? "Saving..." : "Update Card Details"}
       </Button>
     </Card>
   );

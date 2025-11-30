@@ -9,8 +9,10 @@ import toast from "react-hot-toast";
 import PasswordRequirements from "@/components/signup/passwordRequirements";
 import { validatePassword } from "@/helper/validatePassword.helper";
 import { loader } from "@/lib/loader";
+import { useRouter } from "next/navigation";
 
 export default function SignUpPage() {
+  const router = useRouter();
   const [password, setPassword] = useState("");
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [showRequirements, setShowRequirements] = useState(false);
@@ -46,7 +48,9 @@ export default function SignUpPage() {
     }
     if (response?.user_id) {
       localStorage.setItem("signup_details", JSON.stringify(response));
+      toast.success("Email Sent Successfully! Please verify your email to Login.");
       loader.hide();
+      router.push("/signin");
       return;
     }
   }

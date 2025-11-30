@@ -1,43 +1,129 @@
 "use client";
 import { getMetrics } from "@/api/metrics";
-import { getReportFull } from "@/api/report";
+import { getReports } from "@/api/report";
 import { LatestReport } from "@/components/dashboard/overview/latest-report";
 import { MetricCard } from "@/components/dashboard/overview/metric-card";
 import { NextUpload } from "@/components/dashboard/overview/next-upload";
 import { PerformanceTrend } from "@/components/dashboard/overview/performance-trend";
 import { QuickActions } from "@/components/dashboard/overview/quick-actions";
 import { RecentActivity } from "@/components/dashboard/overview/recent-activity";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useStore } from "@/hooks/useStore";
+import { loader } from "@/lib/loader";
+import toast from "react-hot-toast";
 
 export default function OverviewPage() {
-  const { apiCall, setApiCall } = useStore();
+  const { user, apiCall, setApiCall } = useStore();
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
+
   useEffect(() => {
-    const fetchAll = async () => {
-      const XIOGuardToken = "482374982374093274";
-      const reportId = "482374982374093274";
+    const fetchOverviewData = async () => {
+      // Wait for user data to be available
+      if (!user?.merchant_id) {
+        return;
+      }
+
       try {
-        const [metricsData, reportData] = await Promise.all([
-          getMetrics(XIOGuardToken),
-          getReportFull(reportId),
+        setIsLoading(true);
+        setError(null);
+        loader.show();
+
+        // TODO: Replace with actual token from auth
+        const XIOGuardToken = "dev-token";
+
+        // Fetch metrics and recent reports in parallel
+        const [metricsData, reportsData] = await Promise.all([
+          getMetrics(XIOGuardToken, {
+            window: "rolling_30",
+            merchantId: user.merchant_id,
+            includeDeltas: true,
+          }),
+          getReports(XIOGuardToken, {
+            merchantId: user.merchant_id,
+            limit: 1,
+            type: "full",
+          }),
         ]);
+
         console.log("Fetched metrics:", metricsData);
-        console.log("Fetched report:", reportData);
+        console.log("Fetched reports:", reportsData);
+
+        // Update global state
         setApiCall((prev) => ({
           ...prev,
           monitoring: {
             ...prev.monitoring,
             metrics: metricsData,
-            latestReport: reportData,
+            recentReports: reportsData?.data?.reports || [],
           },
         }));
       } catch (error) {
-        console.error("Error fetching data:", error);
+        console.error("Error fetching overview data:", error);
+        setError(error.message || "Failed to load dashboard data");
+        toast.error("Failed to load dashboard data. Please try again.");
+      } finally {
+        setIsLoading(false);
+        loader.hide();
       }
     };
 
-    fetchAll();
-  }, []);
+    fetchOverviewData();
+  }, [user?.merchant_id, setApiCall]);
+
+  // Show loading state
+  if (isLoading && !apiCall?.monitoring?.metrics) {
+    return (
+      <main className="min-h-screen bg-gray-100 p-4 md:p-6 lg:p-8 w-full">
+        <div className="max-w-7xl mx-auto space-y-6">
+          <div className="space-y-1 mt-10 md:mt-0">
+            <h1 className="text-2xl md:text-3xl font-bold text-black">
+              Dashboard Overview
+            </h1>
+            <p className="text-gray-700">Loading your dashboard...</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[1, 2, 3, 4].map((i) => (
+              <div
+                key={i}
+                className="bg-white rounded-lg p-6 shadow-sm animate-pulse"
+              >
+                <div className="h-4 bg-gray-200 rounded w-1/2 mb-4"></div>
+                <div className="h-8 bg-gray-200 rounded w-3/4"></div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  // Show error state with retry
+  if (error && !apiCall?.monitoring?.metrics) {
+    return (
+      <main className="min-h-screen bg-gray-100 p-4 md:p-6 lg:p-8 w-full">
+        <div className="max-w-7xl mx-auto space-y-6">
+          <div className="space-y-1 mt-10 md:mt-0">
+            <h1 className="text-2xl md:text-3xl font-bold text-black">
+              Dashboard Overview
+            </h1>
+          </div>
+          <div className="bg-white rounded-lg p-8 shadow-sm text-center">
+            <p className="text-red-600 mb-4">{error}</p>
+            <button
+              onClick={() => window.location.reload()}
+              className="px-6 py-2 bg-accent text-white rounded-md hover:bg-accent/90 transition-colors"
+            >
+              Retry
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  const metrics = apiCall?.monitoring?.metrics?.data?.metrics || {};
+  const recentReports = apiCall?.monitoring?.recentReports || [];
 
   return (
     <main className="min-h-screen bg-gray-100 p-4 md:p-6 lg:p-8 w-full">
@@ -55,21 +141,25 @@ export default function OverviewPage() {
         {/* Metric Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <MetricCard
-            icon="/dashboard/overview/star.svg"
-            label="TrustRate Score"
-            value="86"
-            trend="+13"
-            trendType="positive"
-            boxColor="bg-blue-50"
-            width={20}
-            height={20}
-          />
-          <MetricCard
             icon="/dashboard/overview/dollar.svg"
-            label="Monthly Savings"
-            value="$46.2K"
-            trend="+122bps"
-            trendType="positive"
+            label="Total Volume"
+            value={
+              metrics.total_volume
+                ? `$${(metrics.total_volume.amount_usd / 1000).toFixed(1)}K`
+                : "$0"
+            }
+            trend={
+              metrics.total_volume?.delta_prev_period
+                ? `${
+                    metrics.total_volume.delta_prev_period > 0 ? "+" : ""
+                  }${metrics.total_volume.delta_prev_period.toFixed(1)}%`
+                : "N/A"
+            }
+            trendType={
+              metrics.total_volume?.delta_prev_period > 0
+                ? "positive"
+                : "negative"
+            }
             boxColor="bg-gray-50"
             width={15}
             height={15}
@@ -77,12 +167,50 @@ export default function OverviewPage() {
           <MetricCard
             icon="/dashboard/overview/percent.svg"
             label="Processing Rate"
-            value="1.92%"
-            trend="+13"
-            trendType="positive"
+            value={
+              metrics.effective_rate
+                ? `${metrics.effective_rate.rate_percent.toFixed(2)}%`
+                : "0%"
+            }
+            trend={
+              metrics.effective_rate?.delta_prev_period
+                ? `${
+                    metrics.effective_rate.delta_prev_period > 0 ? "+" : ""
+                  }${metrics.effective_rate.delta_prev_period.toFixed(0)}bps`
+                : "N/A"
+            }
+            trendType={
+              metrics.effective_rate?.delta_prev_period < 0
+                ? "positive"
+                : "negative"
+            }
             boxColor="bg-blue-50"
             width={16}
             height={16}
+          />
+          <MetricCard
+            icon="/dashboard/overview/star.svg"
+            label="Transaction Count"
+            value={
+              metrics.transaction_count
+                ? metrics.transaction_count.count.toLocaleString()
+                : "0"
+            }
+            trend={
+              metrics.transaction_count?.delta_prev_period
+                ? `${
+                    metrics.transaction_count.delta_prev_period > 0 ? "+" : ""
+                  }${metrics.transaction_count.delta_prev_period.toFixed(1)}%`
+                : "N/A"
+            }
+            trendType={
+              metrics.transaction_count?.delta_prev_period > 0
+                ? "positive"
+                : "negative"
+            }
+            boxColor="bg-blue-50"
+            width={20}
+            height={20}
           />
           <MetricCard
             icon="/dashboard/overview/heart.svg"
@@ -100,7 +228,7 @@ export default function OverviewPage() {
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
           {/* Left Column */}
           <div className="xl:col-span-3 space-y-6">
-            <LatestReport />
+            <LatestReport reports={recentReports} />
           </div>
 
           {/* Middle Column (QuickActions + NextUpload side by side) */}
@@ -118,7 +246,7 @@ export default function OverviewPage() {
         </div>
 
         {/* Performance Trend */}
-        <PerformanceTrend />
+        <PerformanceTrend metricsData={metrics} />
       </div>
     </main>
   );

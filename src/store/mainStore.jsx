@@ -22,6 +22,26 @@ import {
   exportReportCsv,
   exportFlaggedCsv,
 } from "@/api/report";
+import {
+  uploadCsv,
+  getAuditRunStatus,
+  getAuditRun,
+  createWizardSession,
+  uploadWizardCsv,
+  getWizardIngestStatus,
+  getWizardHistory,
+} from "@/api/upload";
+import {
+  getBillingOverview,
+  getBillingInvoices,
+  getBillingPaymentMethods,
+  addBillingPaymentMethod,
+  deleteBillingPaymentMethod,
+  setDefaultBillingPaymentMethod,
+  pauseMonitoringSubscription,
+  resumeMonitoringSubscription,
+  cancelMonitoringSubscription,
+} from "@/api/billing";
 import { loader } from "@/lib/loader";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useEffect, useState } from "react";
@@ -55,13 +75,28 @@ export function MainStore({ children }) {
     monitoring: {
       // monitoring related state placeholder
       reports: null,
+      monitoring_report: null,
+      error: null,
+    },
+    upload: {
+      // Upload/Wizard state
+      currentSession: null, // Current wizard session_id
+      currentJobId: null, // Current audit run job_id
+      uploadHistory: [], // List of past uploads
+      currentStatus: null, // Current upload/processing status
+    },
+    billing: {
+      overview: null,
+      invoices: [],
+      paymentMethods: [],
+      subscription: null,
     },
   };
 
   const [apiCall, setApiCall] = useState(INITIAL_API_CALL);
 
   // API methods that operate on apiCall state
-  const fetchProfile = async () => {
+  const fetchProfile = async (shouldRetry = true) => {
     try {
       setTimeout(() => loader.show(), 0);
       const tokenData = localStorage.getItem("tokens");
@@ -75,6 +110,19 @@ export function MainStore({ children }) {
 
       const res = await getProfile(access_token);
       loader.hide();
+
+      if (res?.detail === "Invalid authentication token") {
+        if (shouldRetry) {
+          const refreshed = await refreshTokenHandler(
+            router,
+            setUser,
+            setIsLoading
+          );
+          return refreshed ? fetchProfile(false) : null;
+        }
+        return null;
+      }
+
       if (res?.profile) {
         setApiCall((prev) => ({
           ...prev,
@@ -90,6 +138,21 @@ export function MainStore({ children }) {
       return res;
     } catch (err) {
       loader.hide();
+      const detail =
+        err?.detail ||
+        err?.response?.data?.detail ||
+        err?.data?.detail ||
+        err?.message;
+
+      if (shouldRetry && detail === "Invalid authentication token") {
+        const refreshed = await refreshTokenHandler(
+          router,
+          setUser,
+          setIsLoading
+        );
+        return refreshed ? fetchProfile(false) : null;
+      }
+
       setApiCall((prev) => ({
         ...prev,
         account: {
@@ -150,37 +213,77 @@ export function MainStore({ children }) {
         refresh_url
       );
       const account_id = response?.account_id;
+      const onboarding_url = response?.onboarding_url;
 
-      if (account_id) {
-        let connectResponse = await connectStripe(
-          tokens.access_token,
-          account_id
-        );
-        console.log(connectResponse);
-
-        setApiCall((prev) => ({
-          ...prev,
-          account: {
-            ...prev.account,
-            stripe_connection: {
-              connected: true,
-              account_id: account_id,
-              status: "connected",
-              last_synced_at: new Date().toISOString(),
-            },
-          },
-        }));
+      if (account_id && onboarding_url) {
+        // Store account_id temporarily in localStorage
+        localStorage.setItem("stripe_pending_account_id", account_id);
         loader.hide();
-        toast.success("Stripe connected successfully");
+        // Redirect user to Stripe onboarding
+        window.location.href = onboarding_url;
         return;
       }
       loader.hide();
-      toast.error("Stripe connection failed");
+      toast.error("Failed to initiate Stripe onboarding");
       return;
     } catch (err) {
       loader.hide();
       console.error("connectStripeHandler error:", err);
       toast.error("Stripe connection failed");
+    }
+  };
+
+  const completeStripeConnection = async () => {
+    try {
+      // Check if there's a pending account_id from Stripe onboarding
+      const pendingAccountId = localStorage.getItem(
+        "stripe_pending_account_id"
+      );
+
+      if (!pendingAccountId) {
+        return; // No pending connection to complete
+      }
+
+      setTimeout(() => loader.show(), 0);
+      const tokens = getTokens();
+      if (!tokens?.access_token) {
+        loader.hide();
+        localStorage.removeItem("stripe_pending_account_id");
+        return;
+      }
+
+      // Call connectStripe with the stored account_id
+      let connectResponse = await connectStripe(
+        tokens.access_token,
+        pendingAccountId
+      );
+      console.log("Stripe connection completed:", connectResponse);
+
+      // Update the state with successful connection
+      setApiCall((prev) => ({
+        ...prev,
+        account: {
+          ...prev.account,
+          stripe_connection: {
+            connected: true,
+            account_id: pendingAccountId,
+            status: "connected",
+            last_synced_at: new Date().toISOString(),
+          },
+        },
+      }));
+
+      // Clear the temporary storage
+      localStorage.removeItem("stripe_pending_account_id");
+
+      loader.hide();
+      toast.success("Stripe connected successfully");
+    } catch (err) {
+      loader.hide();
+      console.error("completeStripeConnection error:", err);
+      toast.error("Failed to complete Stripe connection");
+      // Clear the temporary storage even on error
+      localStorage.removeItem("stripe_pending_account_id");
     }
   };
 
@@ -276,19 +379,88 @@ export function MainStore({ children }) {
   };
 
   const monitoring = {
-    fetchMonitoringReport: async (tenantId, month = null) => {
+    fetchMonitoringReport: async (month = null, shouldRetry = true) => {
       try {
-        const res = await getMonitoringReport(tenantId, month);
+        const tokens = getTokens();
+        if (!tokens?.access_token) return null;
+
         setApiCall((prev) => ({
           ...prev,
           monitoring: {
             ...prev.monitoring,
-            monitoring_report: res,
+            error: null,
           },
         }));
-        return res;
+
+        const res = await getMonitoringReport(tokens.access_token, month);
+
+        if (res?.detail === "Invalid authentication token") {
+          if (shouldRetry) {
+            const refreshed = await refreshTokenHandler(router, setUser, setIsLoading);
+            return refreshed ? monitoring.fetchMonitoringReport(month, false) : null;
+          }
+          return null;
+        }
+
+        if (res?.detail) {
+          setApiCall((prev) => ({
+            ...prev,
+            monitoring: {
+              ...prev.monitoring,
+              monitoring_report: null,
+              error: res.detail,
+            },
+          }));
+          return null;
+        }
+
+        if (res?.data) {
+          setApiCall((prev) => ({
+            ...prev,
+            monitoring: {
+              ...prev.monitoring,
+              monitoring_report: res.data,
+              error: null,
+            },
+          }));
+          return res.data;
+        }
+
+        setApiCall((prev) => ({
+          ...prev,
+          monitoring: {
+            ...prev.monitoring,
+            monitoring_report: null,
+            error: "Monitoring data is unavailable.",
+          },
+        }));
+        return null;
       } catch (err) {
-        console.error("fetchMonitoringReport error:", err);
+        const detail =
+          err?.detail ||
+          err?.response?.data?.detail ||
+          err?.data?.detail ||
+          err?.message;
+
+        if (shouldRetry && detail === "Invalid authentication token") {
+          const refreshed = await refreshTokenHandler(router, setUser, setIsLoading);
+          return refreshed ? monitoring.fetchMonitoringReport(month, false) : null;
+        }
+
+        const fallback =
+          detail ||
+          (err?.status === 404
+            ? "Monitoring data is not ready yet."
+            : "Unable to load monitoring data.");
+
+        setApiCall((prev) => ({
+          ...prev,
+          monitoring: {
+            ...prev.monitoring,
+            monitoring_report: null,
+            error: fallback,
+          },
+        }));
         return null;
       }
     },
@@ -301,19 +473,47 @@ export function MainStore({ children }) {
         return null;
       }
     },
-    exportPdf: async (tenantId, month) => {
+    exportPdf: async (month) => {
       try {
-        return await exportMonitoringPdf(tenantId, month);
+        const tokens = getTokens();
+        if (!tokens?.access_token) return null;
+
+        const res = await exportMonitoringPdf(tokens.access_token, month);
+        if (res?.detail) {
+          toast.error(res.detail);
+          return null;
+        }
+        return res;
       } catch (err) {
         console.error("exportMonitoringPdf error:", err);
+        const detail =
+          err?.detail ||
+          err?.response?.data?.detail ||
+          err?.data?.detail ||
+          err?.message;
+        toast.error(detail || "Failed to generate PDF export");
         return null;
       }
     },
-    exportCsv: async (tenantId, month) => {
+    exportCsv: async (month) => {
       try {
-        return await exportMonitoringCsv(tenantId, month);
+        const tokens = getTokens();
+        if (!tokens?.access_token) return null;
+
+        const res = await exportMonitoringCsv(tokens.access_token, month);
+        if (typeof res?.detail === "string") {
+          toast.error(res.detail);
+          return null;
+        }
+        return res;
       } catch (err) {
         console.error("exportMonitoringCsv error:", err);
+        const detail =
+          err?.detail ||
+          err?.response?.data?.detail ||
+          err?.data?.detail ||
+          err?.message;
+        toast.error(detail || "Failed to generate CSV export");
         return null;
       }
     },
@@ -380,6 +580,645 @@ export function MainStore({ children }) {
     },
   };
 
+  /**
+   * Upload/Wizard API Methods
+   *
+   * WHY: This is the entry point of the app. We need to capture job_id or session_id
+   * to track data processing. The backend processes files asynchronously, so we must
+   * poll for status updates.
+   *
+   * TWO PATHS:
+   * Path A (Quick Upload): POST /ingest/csv → get job_id → poll /audit-runs/{job_id}/status
+   * Path B (Wizard): POST /wizard/session → POST /wizard/ingest/csv → poll /wizard/ingest/status/{session_id}
+   */
+  const uploadApi = {
+    /**
+     * PATH A: Quick Upload
+     * Endpoint: POST /api/v1/ingest/csv
+     *
+     * WHY: For simple CSV drops, this provides the fastest path to analysis.
+     * The backend immediately starts processing and returns an AuditRun object with job_id.
+     *
+     * WHAT: We extract the job_id and store it for polling.
+     * We check for success: true in the response envelope.
+     * On error, we capture trace_id for support debugging.
+     */
+    quickUpload: async (
+      file,
+      merchantId,
+      format = "auto",
+      onProgress = null
+    ) => {
+      try {
+        setTimeout(() => loader.show(), 0);
+
+        const response = await uploadCsv(file, merchantId, format, onProgress);
+
+        loader.hide();
+
+        // CHECK: Response envelope - looking for success: true
+        if (response?.success === true && response?.data) {
+          const jobId = response.data.job_id || response.data.id;
+
+          if (!jobId) {
+            console.error("No job_id in response:", response);
+            toast.error("Upload failed: No job ID returned");
+            return null;
+          }
+
+          // Store job_id in state for polling
+          setApiCall((prev) => ({
+            ...prev,
+            upload: {
+              ...prev.upload,
+              currentJobId: jobId,
+              currentStatus: response.data.status || "processing",
+            },
+          }));
+
+          toast.success("File uploaded successfully. Processing...");
+          return { jobId, data: response.data };
+        }
+
+        // Handle error response with trace_id
+        const traceId = response?.meta?.trace_id || response?.trace_id;
+        const errorMessage =
+          response?.detail || response?.error?.message || "Upload failed";
+        toast.error(
+          traceId ? `${errorMessage} (Ref: ${traceId})` : errorMessage
+        );
+        return null;
+      } catch (error) {
+        loader.hide();
+        const traceId = error?.meta?.trace_id || error?.trace_id;
+        const errorMessage =
+          error?.detail || error?.message || "Network error during upload";
+        toast.error(
+          traceId ? `${errorMessage} (Ref: ${traceId})` : errorMessage
+        );
+        return null;
+      }
+    },
+
+    /**
+     * Get Audit Run Status
+     * Endpoint: GET /api/v1/audit-runs/{job_id}/status
+     *
+     * WHY: This is a lightweight heartbeat endpoint designed for UI progress bars.
+     * It returns only status info without the full payload, reducing network overhead.
+     *
+     * WHAT: We poll this every 2 seconds until status is 'completed', 'failed', or 'cancelled'
+     */
+    getAuditStatus: async (jobId) => {
+      try {
+        const response = await getAuditRunStatus(jobId);
+
+        // CHECK: Unwrap response envelope
+        if (response?.success === true && response?.data) {
+          const status = response.data.status;
+
+          // Update state with current status
+          setApiCall((prev) => ({
+            ...prev,
+            upload: {
+              ...prev.upload,
+              currentStatus: status,
+            },
+          }));
+
+          return response.data;
+        }
+
+        return response;
+      } catch (error) {
+        console.error("getAuditStatus error:", error);
+        return null;
+      }
+    },
+
+    /**
+     * PATH B: Wizard Flow - Step 1
+     * Endpoint: POST /api/v1/wizard/session
+     *
+     * WHY: For complex ingestion requiring step-by-step guidance.
+     * The session tracks the user's progress through the wizard.
+     *
+     * WHAT: Returns a session_id that we must store and use for all subsequent wizard calls.
+     */
+    createWizardSession: async (merchantId, entitlement = "preview") => {
+      try {
+        setTimeout(() => loader.show(), 0);
+
+        const response = await createWizardSession(merchantId, entitlement);
+
+        loader.hide();
+
+        // CHECK: Response envelope OR flat response
+        let sessionId = null;
+        let responseData = null;
+
+        if (response?.success === true && response?.data) {
+          // Case 1: Standard envelope
+          sessionId = response.data.session_id || response.data.id;
+          responseData = response.data;
+        } else if (response?.wizard_session_id) {
+          // Case 2: Flat response (as reported by user)
+          sessionId = response.wizard_session_id;
+          responseData = response;
+        }
+
+        if (sessionId) {
+          // Store session_id in state
+          setApiCall((prev) => ({
+            ...prev,
+            upload: {
+              ...prev.upload,
+              currentSession: sessionId,
+            },
+          }));
+
+          return { sessionId, data: responseData };
+        }
+
+        // Handle error with trace_id
+        const traceId = response?.meta?.trace_id || response?.trace_id;
+        const errorMessage = response?.detail || "Failed to create session";
+        toast.error(
+          traceId ? `${errorMessage} (Ref: ${traceId})` : errorMessage
+        );
+        return null;
+      } catch (error) {
+        loader.hide();
+        const traceId = error?.meta?.trace_id;
+        const errorMessage =
+          error?.detail || error?.message || "Session creation failed";
+        toast.error(
+          traceId ? `${errorMessage} (Ref: ${traceId})` : errorMessage
+        );
+        return null;
+      }
+    },
+
+    /**
+     * PATH B: Wizard Flow - Step 2
+     * Endpoint: POST /api/v1/wizard/ingest/csv
+     *
+     * WHY: Uploads the file within the wizard session context.
+     * The backend associates this upload with the session for tracking.
+     *
+     * WHAT: Uses the stored session_id and returns a job reference for polling.
+     */
+    uploadWizardCsv: async (sessionId, merchantId, file, processorHint = null) => {
+      try {
+        setTimeout(() => loader.show(), 0);
+
+        const response = await uploadWizardCsv(
+          sessionId,
+          merchantId,
+          file,
+          processorHint
+        );
+
+        loader.hide();
+
+        // CHECK: Response envelope
+        // CHECK: Response envelope OR flat response
+        if (
+          (response?.success === true && response?.data) ||
+          response?.status ||
+          response?.upload_id
+        ) {
+          toast.success("File uploaded to wizard. Processing...");
+          return response.data || response;
+        }
+
+        // Handle error with trace_id
+        const traceId = response?.meta?.trace_id || response?.trace_id;
+        const errorMessage = response?.detail || "Wizard upload failed";
+        toast.error(
+          traceId ? `${errorMessage} (Ref: ${traceId})` : errorMessage
+        );
+        return null;
+      } catch (error) {
+        loader.hide();
+        const traceId = error?.meta?.trace_id;
+        const errorMessage = error?.detail || error?.message || "Upload failed";
+        toast.error(
+          traceId ? `${errorMessage} (Ref: ${traceId})` : errorMessage
+        );
+        return null;
+      }
+    },
+
+    /**
+     * PATH B: Wizard Flow - Step 3
+     * Endpoint: GET /api/v1/wizard/ingest/status/{session_id}
+     *
+     * WHY: Polls the wizard processing status to update the UI progress bar.
+     * Returns percentage completion (0-100%) and current step.
+     *
+     * WHAT: We poll this every 2 seconds until status is 'completed' or 'failed'
+     * HOW: The usePolling hook manages the interval and stop conditions
+     */
+    getWizardStatus: async (sessionId, merchantId) => {
+      try {
+        const response = await getWizardIngestStatus(sessionId, merchantId);
+
+        // CHECK: Unwrap response envelope OR handle flat response
+        let statusData = null;
+
+        if (response?.success === true && response?.data) {
+          statusData = response.data;
+        } else if (response?.status) {
+          statusData = response;
+        }
+
+        if (statusData) {
+          const status = statusData.status;
+          const progress = statusData.progress || 0;
+
+          // Update state with current status and progress
+          setApiCall((prev) => ({
+            ...prev,
+            upload: {
+              ...prev.upload,
+              currentStatus: { status, progress },
+            },
+          }));
+
+          return statusData;
+        }
+
+        return response;
+      } catch (error) {
+        console.error("getWizardStatus error:", error);
+        return null;
+      }
+    },
+
+    /**
+     * Get Upload History
+     * Endpoint: GET /api/v1/wizard/history
+     *
+     * WHY: Shows past uploads with their status (Processing vs. Completed)
+     * Helps users track all their data ingestion jobs.
+     */
+    getHistory: async (merchantId, limit = 20) => {
+      try {
+        const response = await getWizardHistory(merchantId, limit);
+
+        // CHECK: Unwrap response envelope
+        if (response?.success === true && response?.data) {
+          setApiCall((prev) => ({
+            ...prev,
+            upload: {
+              ...prev.upload,
+              uploadHistory: response.data.items || response.data,
+            },
+          }));
+
+          return response.data;
+        }
+
+        return response;
+      } catch (error) {
+        console.error("getHistory error:", error);
+        return null;
+      }
+    },
+  };
+
+  const billing = {
+    fetchOverview: async (shouldRetry = true) => {
+      try {
+        const tokens = getTokens();
+        if (!tokens?.access_token) return null;
+
+        const res = await getBillingOverview(
+          user?.merchant_id,
+          tokens.access_token
+        );
+        if (res?.detail === "Invalid authentication token") {
+          if (shouldRetry) {
+            const refreshed = await refreshTokenHandler(
+              router,
+              setUser,
+              setIsLoading
+            );
+            return refreshed ? billing.fetchOverview(false) : null;
+          }
+          return null;
+        }
+
+        const overviewData = res?.overview ?? res?.data ?? res ?? null;
+        const subscriptionData =
+          res?.subscription ??
+          overviewData?.subscription ??
+          overviewData?.plan?.subscription ??
+          null;
+
+        setApiCall((prev) => ({
+          ...prev,
+          billing: {
+            ...prev.billing,
+            overview: overviewData,
+            subscription: subscriptionData ?? prev.billing.subscription,
+          },
+        }));
+        return overviewData;
+      } catch (err) {
+        const detail =
+          err?.detail ||
+          err?.response?.data?.detail ||
+          err?.data?.detail ||
+          err?.message;
+
+        if (shouldRetry && detail === "Invalid authentication token") {
+          const refreshed = await refreshTokenHandler(
+            router,
+            setUser,
+            setIsLoading
+          );
+          return refreshed ? billing.fetchOverview(false) : null;
+        }
+
+        console.error("fetchOverview error:", err);
+        return null;
+      }
+    },
+    fetchInvoices: async (
+      params = {},
+      shouldRetry = true
+    ) => {
+      try {
+        const tokens = getTokens();
+        if (!tokens?.access_token) return null;
+
+        const res = await getBillingInvoices(
+          user?.merchant_id,
+          tokens.access_token,
+          params
+        );
+        if (res?.detail === "Invalid authentication token") {
+          if (shouldRetry) {
+            const refreshed = await refreshTokenHandler(
+              router,
+              setUser,
+              setIsLoading
+            );
+            return refreshed ? billing.fetchInvoices(params, false) : null;
+          }
+          return null;
+        }
+
+        const invoices = res?.data ?? res?.items ?? res?.invoices ?? res ?? [];
+        setApiCall((prev) => ({
+          ...prev,
+          billing: {
+            ...prev.billing,
+            invoices: Array.isArray(invoices) ? invoices : [],
+          },
+        }));
+        return invoices;
+      } catch (err) {
+        const detail =
+          err?.detail ||
+          err?.response?.data?.detail ||
+          err?.data?.detail ||
+          err?.message;
+
+        if (shouldRetry && detail === "Invalid authentication token") {
+          const refreshed = await refreshTokenHandler(
+            router,
+            setUser,
+            setIsLoading
+          );
+          return refreshed ? billing.fetchInvoices(params, false) : null;
+        }
+
+        console.error("fetchInvoices error:", err);
+        return null;
+      }
+    },
+    fetchPaymentMethods: async (shouldRetry = true) => {
+      try {
+        const tokens = getTokens();
+        if (!tokens?.access_token) return null;
+
+        const res = await getBillingPaymentMethods(
+          user?.merchant_id,
+          tokens.access_token
+        );
+        if (res?.detail === "Invalid authentication token") {
+          if (shouldRetry) {
+            const refreshed = await refreshTokenHandler(
+              router,
+              setUser,
+              setIsLoading
+            );
+            return refreshed ? billing.fetchPaymentMethods(false) : null;
+          }
+          return null;
+        }
+
+        const methods = res?.payment_methods ?? res?.data ?? res ?? [];
+        setApiCall((prev) => ({
+          ...prev,
+          billing: {
+            ...prev.billing,
+            paymentMethods: Array.isArray(methods) ? methods : [],
+          },
+        }));
+        return methods;
+      } catch (err) {
+        const detail =
+          err?.detail ||
+          err?.response?.data?.detail ||
+          err?.data?.detail ||
+          err?.message;
+
+        if (shouldRetry && detail === "Invalid authentication token") {
+          const refreshed = await refreshTokenHandler(
+            router,
+            setUser,
+            setIsLoading
+          );
+          return refreshed ? billing.fetchPaymentMethods(false) : null;
+        }
+
+        console.error("fetchPaymentMethods error:", err);
+        return null;
+      }
+    },
+    addPaymentMethod: async (payload) => {
+      try {
+        const tokens = getTokens();
+        if (!tokens?.access_token) return false;
+
+        const res = await addBillingPaymentMethod(
+          user?.merchant_id,
+          tokens.access_token,
+          payload
+        );
+        if (res?.detail === "Invalid authentication token") {
+          const refreshed = await refreshTokenHandler(
+            router,
+            setUser,
+            setIsLoading
+          );
+          return refreshed ? billing.addPaymentMethod(payload) : false;
+        }
+
+        await billing.fetchPaymentMethods(false);
+        toast.success("Payment method saved");
+        return true;
+      } catch (err) {
+        console.error("addPaymentMethod error:", err);
+        toast.error("Failed to save payment method");
+        return false;
+      }
+    },
+    setDefaultPaymentMethod: async (methodId) => {
+      try {
+        const tokens = getTokens();
+        if (!tokens?.access_token || !methodId) return false;
+
+        const res = await setDefaultBillingPaymentMethod(
+          user?.merchant_id,
+          tokens.access_token,
+          methodId
+        );
+        if (res?.detail === "Invalid authentication token") {
+          const refreshed = await refreshTokenHandler(
+            router,
+            setUser,
+            setIsLoading
+          );
+          return refreshed ? billing.setDefaultPaymentMethod(methodId) : false;
+        }
+
+        await billing.fetchPaymentMethods(false);
+        toast.success("Default payment method updated");
+        return true;
+      } catch (err) {
+        console.error("setDefaultPaymentMethod error:", err);
+        toast.error("Failed to update default payment method");
+        return false;
+      }
+    },
+    removePaymentMethod: async (methodId) => {
+      try {
+        const tokens = getTokens();
+        if (!tokens?.access_token || !methodId) return false;
+
+        const res = await deleteBillingPaymentMethod(
+          user?.merchant_id,
+          tokens.access_token,
+          methodId
+        );
+        if (res?.detail === "Invalid authentication token") {
+          const refreshed = await refreshTokenHandler(
+            router,
+            setUser,
+            setIsLoading
+          );
+          return refreshed ? billing.removePaymentMethod(methodId) : false;
+        }
+
+        setApiCall((prev) => ({
+          ...prev,
+          billing: {
+            ...prev.billing,
+            paymentMethods: prev.billing.paymentMethods.filter(
+              (method) => method.id !== methodId
+            ),
+          },
+        }));
+        toast.success("Payment method removed");
+        return true;
+      } catch (err) {
+        console.error("removePaymentMethod error:", err);
+        toast.error("Failed to remove payment method");
+        return false;
+      }
+    },
+    pauseSubscription: async () => {
+      try {
+        const tokens = getTokens();
+        if (!tokens?.access_token) return false;
+
+        const res = await pauseMonitoringSubscription(tokens.access_token);
+        if (res?.detail === "Invalid authentication token") {
+          const refreshed = await refreshTokenHandler(
+            router,
+            setUser,
+            setIsLoading
+          );
+          return refreshed ? billing.pauseSubscription() : false;
+        }
+
+        await billing.fetchOverview(false);
+        toast.success("Monitoring paused");
+        return true;
+      } catch (err) {
+        console.error("pauseSubscription error:", err);
+        toast.error("Failed to pause subscription");
+        return false;
+      }
+    },
+    resumeSubscription: async () => {
+      try {
+        const tokens = getTokens();
+        if (!tokens?.access_token) return false;
+
+        const res = await resumeMonitoringSubscription(tokens.access_token);
+        if (res?.detail === "Invalid authentication token") {
+          const refreshed = await refreshTokenHandler(
+            router,
+            setUser,
+            setIsLoading
+          );
+          return refreshed ? billing.resumeSubscription() : false;
+        }
+
+        await billing.fetchOverview(false);
+        toast.success("Monitoring resumed");
+        return true;
+      } catch (err) {
+        console.error("resumeSubscription error:", err);
+        toast.error("Failed to resume subscription");
+        return false;
+      }
+    },
+    cancelSubscription: async (payload = {}) => {
+      try {
+        const tokens = getTokens();
+        if (!tokens?.access_token) return false;
+
+        const res = await cancelMonitoringSubscription(
+          tokens.refresh_token,
+          payload
+        );
+        if (res?.detail === "Invalid authentication token") {
+          const refreshed = await refreshTokenHandler(
+            router,
+            setUser,
+            setIsLoading
+          );
+          return refreshed ? billing.cancelSubscription(payload) : false;
+        }
+
+        await billing.fetchOverview(false);
+        toast.success("Cancellation request received");
+        return true;
+      } catch (err) {
+        console.error("cancelSubscription error:", err);
+        toast.error("Failed to cancel subscription");
+        return false;
+      }
+    },
+  };
+
   useEffect(() => {
     if (pathname.startsWith("/dashboard")) {
       authMeHandler(setUser, router, setIsLoading, fetchProfile).catch(
@@ -393,9 +1232,13 @@ export function MainStore({ children }) {
       if (Object.keys(apiCall.account.profile).length === 0) {
         fetchProfile();
       }
+
+      // Complete Stripe connection if user is returning from onboarding
+      completeStripeConnection();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
+
   const combinedApiCall = {
     ...apiCall,
     account: {
@@ -412,6 +1255,13 @@ export function MainStore({ children }) {
     },
     reports: {
       ...reportsApi,
+    },
+    upload: {
+      ...uploadApi,
+    },
+    billing: {
+      ...apiCall.billing,
+      ...billing,
     },
   };
 
@@ -452,7 +1302,13 @@ function clearAuth(router) {
   router.push("/signin");
 }
 
-async function authMeHandler(setUser, router, setIsLoading, fetchProfile) {
+async function authMeHandler(
+  setUser,
+  router,
+  setIsLoading,
+  fetchProfile,
+  shouldRetry = true
+) {
   try {
     const tokens = getTokens();
 
@@ -465,19 +1321,21 @@ async function authMeHandler(setUser, router, setIsLoading, fetchProfile) {
 
     const authMeResponse = await authMe(tokens.access_token);
 
-    // Check for invalid token error
-    if (authMeResponse?.detail === "Invalid authentication token") {
-      if (!tokens.refresh_token) {
-        clearAuth(router);
-        toast.error("Session expired. Please sign in again.");
-        setIsLoading(false);
-        return;
+    if (
+      shouldRetry &&
+      authMeResponse?.detail === "Invalid authentication token"
+    ) {
+      const refreshed = await refreshTokenHandler(
+        router,
+        setUser,
+        setIsLoading
+      );
+      if (refreshed) {
+        await authMeHandler(setUser, router, setIsLoading, fetchProfile, false);
       }
-      await refreshTokenHandler(router, setUser, setIsLoading, fetchProfile);
       return;
     }
 
-    // Check for session expired error
     if (
       authMeResponse?.status === 401 &&
       authMeResponse?.type === "/errors/auth/session_expired"
@@ -498,67 +1356,75 @@ async function authMeHandler(setUser, router, setIsLoading, fetchProfile) {
         role: authMeResponse.user.role || "",
         phone_number: authMeResponse.user.phone_number || "",
       });
+
+      if (!shouldRetry && typeof fetchProfile === "function") {
+        await fetchProfile(false);
+      }
     } else {
-      // If response is not what we expect but not an explicit error we handled
       console.error("Unexpected authMe response:", authMeResponse);
-      // Optional: decide if we should clear auth here or just log it
     }
   } catch (error) {
+    const detail =
+      error?.detail ||
+      error?.response?.data?.detail ||
+      error?.data?.detail ||
+      error?.message;
+
+    if (shouldRetry && detail === "Invalid authentication token") {
+      const refreshed = await refreshTokenHandler(
+        router,
+        setUser,
+        setIsLoading
+      );
+      if (refreshed) {
+        await authMeHandler(setUser, router, setIsLoading, fetchProfile, false);
+      }
+      return;
+    }
+
     console.error("Authentication error:", error);
     setUser(INITIAL_USER_STATE);
-    // Don't clear auth on generic network errors to allow retry
-    // toast.error("Authentication failed. Please try again.");
   } finally {
     setIsLoading(false);
   }
 }
 
-async function refreshTokenHandler(
-  router,
-  setUser,
-  setIsLoading,
-  fetchProfile = null
-) {
+async function refreshTokenHandler(router, setUser, setIsLoading) {
   try {
     const tokens = getTokens();
 
     if (!tokens?.refresh_token) {
       clearAuth(router);
       toast.error("Session expired. Please sign in again.");
-      setIsLoading(false);
-      return;
+      setIsLoading?.(false);
+      return false;
     }
 
     const refreshedData = await refreshToken(tokens.refresh_token);
 
-    // Check for session expired error during refresh
-    if (
-      refreshedData?.status === 401 &&
-      refreshedData?.type === "/errors/auth/session_expired"
-    ) {
-      clearAuth(router);
-      toast.error("Session expired. Please sign in again.");
-      setIsLoading(false);
-      return;
-    }
-
     if (refreshedData?.tokens && refreshedData?.user) {
       localStorage.setItem("tokens", JSON.stringify(refreshedData.tokens));
-      // Optionally update user data from refresh response if provided
-      // localStorage.setItem("user", JSON.stringify(refreshedData.user));
-
-      // Retry authMe with new token
-      // We pass fetchProfile to ensure it runs after successful re-auth
-      await authMeHandler(setUser, router, setIsLoading, fetchProfile);
-    } else {
-      clearAuth(router);
-      toast.error("Session expired. Please sign in again.");
-      setIsLoading(false);
+      setUser({
+        id: refreshedData.user.id || "",
+        first_name: refreshedData.user.first_name || "",
+        last_name: refreshedData.user.last_name || "",
+        email: refreshedData.user.email || "",
+        merchant_id: refreshedData.user.merchant_id || "",
+        role: refreshedData.user.role || "",
+        phone_number: refreshedData.user.phone_number || "",
+      });
+      return true;
     }
+
+    clearAuth(router);
+    toast.error("Session expired. Please sign in again.");
+    setIsLoading?.(false);
+    return false;
   } catch (error) {
     console.error("Token refresh failed:", error);
     clearAuth(router);
     toast.error("Session expired. Please sign in again.");
-    setIsLoading(false);
+    setIsLoading?.(false);
+    return false;
   }
 }

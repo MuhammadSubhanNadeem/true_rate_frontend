@@ -7,6 +7,7 @@ import { Calendar } from "@/components/ui/calendar";
 import Image from "next/image";
 import CustomPagination from "@/components/dashboard/reports/customPagination";
 import { useRouter } from "next/navigation";
+import toast from "react-hot-toast";
 
 // NEW: import shared api helpers
 import {
@@ -19,7 +20,7 @@ import {
 } from "@/api/report";
 
 export default function MyReports() {
-  const { apiCall, setApiCall } = useStore();
+  const { apiCall, setApiCall, user } = useStore();
   const [activeTab, setActiveTab] = useState("all");
   const [sortBy, setSortBy] = useState("date");
   const [currentPage, setCurrentPage] = useState(1);
@@ -29,6 +30,18 @@ export default function MyReports() {
   const [dateToggle, setDateToggle] = useState("from"); // Toggle between "from" and "to"
   const calendarRef = useRef(null);
   const router = useRouter();
+  const [reportList, setReportList] = useState([]);
+  const toastShownRef = useRef(false);
+  const [paginationInfo, setPaginationInfo] = useState({
+    totalPages: 1,
+    hasNext: false,
+  });
+  const merchantId =
+    user?.merchant_id ||
+    apiCall?.account?.profile?.merchant_id ||
+    apiCall?.monitoring?.monitoring_report?.merchant_id ||
+    null;
+
   useEffect(() => {
     console.log(currentPage);
   }, [currentPage]);
@@ -63,7 +76,13 @@ export default function MyReports() {
     }
   }, [showCalendar]);
 
-  // --- REPLACED: use shared api helpers (log only) ---
+  const PAGE_SIZE = 3;
+  const tabs = [
+    { id: "all", label: "All Reports" },
+    { id: "full", label: "Full Reports Only" },
+    { id: "preview", label: "Preview Only" },
+    { id: "monitoring", label: "Monitoring Reports" },
+  ];
   const mapTabToType = (tabId) => {
     switch (tabId) {
       case "full":
@@ -71,46 +90,164 @@ export default function MyReports() {
       case "preview":
         return "preview";
       case "monitoring":
-        return "monitoring";
+        return null;
       case "all":
       default:
-        return "";
+        return null;
     }
   };
 
-  const fetchReports = async ({
-    type = "",
-    limit = 3,
-    offset = (currentPage - 1) * 3,
-  } = {}) => {
+  const fetchReports = async (page = currentPage, explicitType = null) => {
+    const resolvedMerchantId = merchantId;
+
+    if (!resolvedMerchantId) {
+      console.warn("Reports fetch skipped: missing merchant_id");
+      return null;
+    }
+
+    const type = explicitType ?? mapTabToType(activeTab);
+    const limit = PAGE_SIZE;
+    const offset = (page - 1) * limit;
+    const params = { merchant_id: resolvedMerchantId, limit, offset };
+
+    if (type) {
+      params.type = type;
+    }
+
     try {
-      // Prefer centralized store method if available
-      let XIOGuardToken = "3454345";
-      if (apiCall?.reports?.fetchReports) {
-        const res = await apiCall.reports.fetchReports(XIOGuardToken, {
-          type,
-          limit,
-          offset,
-        });
-        console.log("getReports (via store) response:", res);
-        return res;
+      const XIOGuardToken = "dev-token";
+      const res = apiCall?.reports?.fetchReports
+        ? await apiCall.reports.fetchReports(XIOGuardToken, params)
+        : await getReports(XIOGuardToken, params);
+
+      const rawItems =
+        res?.data?.items ??
+        res?.data ??
+        res?.items ??
+        (Array.isArray(res) ? res : []);
+
+      const filteredItems = Array.isArray(rawItems)
+        ? rawItems.filter(
+            (item) =>
+              (item?.status ?? "").toString().toLowerCase() !== "error"
+          )
+        : [];
+
+      const normalized = filteredItems.map((item) => {
+        const statusRaw = (item?.status ?? "").toString().toLowerCase();
+        const isReady = statusRaw === "ready";
+        const statusLabel =
+          item?.status_label ??
+          (statusRaw === "paid"
+            ? item?.price_display ?? "$1,500 paid"
+            : statusRaw === "preview"
+            ? "Preview Only"
+            : isReady
+            ? "Ready"
+            : item?.status ?? "Status");
+
+        const actions = [];
+        if (item?.can_view !== false || isReady) actions.push("View Report");
+        if (item?.can_download_pdf || isReady) actions.push("Download PDF");
+        if (item?.can_download_csv) actions.push("Download CSV");
+        if (item?.can_download_flagged) actions.push("Download Flagged");
+        if (item?.can_purchase && !isReady)
+          actions.push(
+            `Purchase Report - ${item?.price_display ?? "$1,500"}`
+          );
+        if (!actions.length) actions.push("View Report");
+
+        const createdAt =
+          item?.created_at ?? item?.created ?? item?.period ?? item?.month;
+        const metrics = isReady
+          ? {
+              totalTransactions: item?.total_transactions ?? null,
+              flaggedTransactions: item?.flagged_transactions ?? null,
+              potentialSavingsUsd: item?.potential_savings_usd ?? null,
+            }
+          : null;
+
+        return {
+          raw: item,
+          id: item?.id ?? item?.report_id ?? item?.uuid ?? crypto.randomUUID(),
+          month: createdAt
+            ? new Date(createdAt).toLocaleDateString("en-US", {
+                month: "long",
+                year: "numeric",
+              })
+            : item?.month_label ?? "Unnamed Report",
+          score: item?.score ?? item?.metrics?.score ?? "--",
+          savings:
+            item?.savings_display ??
+            (typeof item?.savings === "number"
+              ? `$${item.savings.toLocaleString()}`
+              : "--"),
+          status: statusLabel,
+          statusColor: isReady
+            ? "bg-blue-100 text-blue-700"
+            : statusRaw === "paid"
+            ? "bg-green-100 text-green-700"
+            : statusRaw === "preview"
+            ? "bg-yellow-100 text-yellow-700"
+            : "bg-gray-100 text-gray-600",
+          badge: item?.badge ?? null,
+          actions,
+          metrics,
+        };
+      });
+
+      setReportList(normalized);
+
+      const meta =
+        res?.meta ??
+        res?.data?.meta ??
+        res?.pagination ??
+        res?.data?.pagination ??
+        {};
+      const totalCount =
+        meta?.total ?? meta?.count ?? meta?.total_count ?? meta?.records ?? null;
+      const totalPagesFromMeta =
+        meta?.total_pages ??
+        meta?.totalPages ??
+        meta?.pages ??
+        (totalCount ? Math.max(1, Math.ceil(totalCount / limit)) : null);
+      const rawHasNext =
+        meta?.has_next ??
+        meta?.hasNext ??
+        (typeof meta?.next !== "undefined" ? Boolean(meta.next) : undefined);
+      const resolvedHasNext =
+        typeof rawHasNext === "boolean"
+          ? rawHasNext
+          : filteredItems.length === limit;
+
+      setPaginationInfo({
+        totalPages:
+          totalPagesFromMeta ??
+          (resolvedHasNext
+            ? Math.max(currentPage + 1, 1)
+            : Math.max(currentPage, 1)),
+        hasNext: resolvedHasNext,
+      });
+
+      if (!normalized.length) {
+        if (!toastShownRef.current) {
+          toast.error("No Report Found!");
+          toastShownRef.current = true;
+        }
+      } else {
+        toastShownRef.current = false;
       }
 
-      // Fallback to local helper
-      const res = await getReports(XIOGuardToken, {
-        type,
-        limit,
-        offset,
-      });
-      console.log("getReports (shared) response:", res);
-      // store reports centrally (fallback)
-      setApiCall((prev) => ({
-        ...prev,
-        monitoring: {
-          ...prev.monitoring,
-          reports: res,
-        },
-      }));
+      if (!apiCall?.reports?.fetchReports) {
+        setApiCall((prev) => ({
+          ...prev,
+          monitoring: {
+            ...prev.monitoring,
+            reports: res,
+          },
+        }));
+      }
+
       return res;
     } catch (err) {
       console.error("fetchReports error:", err);
@@ -128,7 +265,7 @@ export default function MyReports() {
         licenseAccepted: payload.licenseAccepted || false,
         traceId: payload.traceId || reportId,
       };
-      let XIOGuardToken = "3454345";
+      let XIOGuardToken = "dev-token";
       const res = await apiPurchaseReport(body, XIOGuardToken);
       console.log("apiPurchaseReport response:", res);
       return res;
@@ -139,7 +276,7 @@ export default function MyReports() {
   };
 
   const getReportStatus = async (reportId) => {
-    let XIOGuardToken = "3454345";
+    let XIOGuardToken = "dev-token";
     try {
       if (apiCall?.reports?.getReportStatus) {
         const res = await apiCall.reports.getReportStatus(
@@ -160,7 +297,7 @@ export default function MyReports() {
 
   const exportReport = async (reportId, format = "pdf") => {
     try {
-      let XIOGuardToken = "3454345";
+      let XIOGuardToken = "dev-token";
       let res;
       if (apiCall?.reports) {
         if (format === "pdf")
@@ -203,74 +340,41 @@ export default function MyReports() {
 
   // Fetch reports on mount / when page or tab changes (logs only)
   useEffect(() => {
-    console.log(activeTab);
-
+    if (!merchantId) {
+      return;
+    }
     const type = mapTabToType(activeTab);
-    const limit = 3;
-    const offset = (currentPage - 1) * limit;
-    console.log(type, limit, offset);
-    fetchReports({ type, limit, offset });
+    fetchReports(currentPage, type);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage, activeTab, fromDate, toDate]);
+  }, [merchantId, currentPage, activeTab, fromDate, toDate]);
 
   // Handler to route actions to API helpers (logs only)
   const handleAction = async (action, report) => {
+    const target = report?.raw ?? report;
     if (action === "View Report") {
-      router.push(`/dashboard/report/${report.id}`);
+      router.push(`/dashboard/report/${target.id ?? target.report_id}`);
     } else if (action === "Download PDF") {
-      await exportReport(report.id, "pdf");
+      await exportReport(target.id ?? target.report_id, "pdf");
     } else if (action === "Download CSV") {
-      await exportReport(report.id, "csv");
+      await exportReport(target.id ?? target.report_id, "csv");
     } else if (action === "Download Flagged") {
-      await exportReport(report.id, "flagged");
+      await exportReport(target.id ?? target.report_id, "flagged");
     } else if (action.startsWith("Purchase")) {
-      await purchaseReport(report.id, {
-        traceId: report.id,
+      await purchaseReport(target.id ?? target.report_id, {
+        traceId: target.id ?? target.report_id,
         note: "initiated from UI",
       });
     } else {
       console.log("Unhandled action:", action);
     }
   };
-  // --- END REPLACED helpers ---
 
-  const reports = [
-    {
-      id: 1,
-      month: "September 2024",
-      score: 73,
-      savings: "$80K–$140K/year",
-      status: "$1,500 paid",
-      statusColor: "bg-yellow-100 text-yellow-700",
-      actions: ["View Report", "Download PDF"],
-    },
-    {
-      id: 2,
-      month: "August 2024",
-      score: 68,
-      savings: "$95K–$160K/year",
-      status: "Preview Only",
-      statusColor: "bg-yellow-100 text-yellow-700",
-      actions: ["Purchase Report - $1,500"],
-    },
-    {
-      id: 3,
-      month: "July 2024",
-      score: 85,
-      savings: "$45K–$75K/year",
-      status: "$1,500 paid",
-      statusColor: "bg-yellow-100 text-yellow-700",
-      badge: "Already Optimized",
-      actions: ["View Report", "Download PDF"],
-    },
-  ];
-
-  const tabs = [
-    { id: "all", label: "All Reports" },
-    { id: "full", label: "Full Reports Only" },
-    { id: "preview", label: "Preview Only" },
-    { id: "monitoring", label: "Monitoring Reports" },
-  ];
+  const hasReports = Array.isArray(reportList) && reportList.length > 0;
+  const canGoPrev = hasReports && currentPage > 1;
+  const canGoNext =
+    hasReports &&
+    paginationInfo.hasNext &&
+    currentPage < paginationInfo.totalPages;
 
   return (
     <div className="min-h-screen bg-gray-100 p-4 md:p-6 lg:p-8 w-full mt-0">
@@ -306,7 +410,7 @@ export default function MyReports() {
                 </div>
               )}
             </div>
-            <button className="bg-accent hover:bg-accent/90 text-white px-4 py-2 rounded-md cursor-pointer flex items-center gap-2 text-sm w-full sm:w-auto justify-center">
+            <button onClick={() => router.push('/dashboard/upload-new-scan')} className="bg-accent hover:bg-accent/90 text-white px-4 py-2 rounded-md cursor-pointer flex items-center gap-2 text-sm w-full sm:w-auto justify-center">
               <svg className="w-3 h-3 fill-white" viewBox="0 0 16 16">
                 <path
                   d="M9 3.41484V10.9992C9 11.5523 8.55313 11.9992 8 11.9992C7.44688 11.9992 7 11.5523 7 10.9992V3.41484L4.70625 5.70859C4.31563 6.09922 3.68125 6.09922 3.29063 5.70859C2.9 5.31797 2.9 4.68359 3.29063 4.29297L7.29063 0.292969C7.68125 -0.0976562 8.31563 -0.0976562 8.70625 0.292969L12.7063 4.29297C13.0969 4.68359 13.0969 5.31797 12.7063 5.70859C12.3156 6.09922 11.6812 6.09922 11.2906 5.70859L9 3.41484ZM2 10.9992H6C6 12.1023 6.89687 12.9992 8 12.9992C9.10312 12.9992 10 12.1023 10 10.9992H14C15.1031 10.9992 16 11.8961 16 12.9992V13.9992C16 15.1023 15.1031 15.9992 14 15.9992H2C0.896875 15.9992 0 15.1023 0 13.9992V12.9992C0 11.8961 0.896875 10.9992 2 10.9992ZM13.5 14.2492C13.6989 14.2492 13.8897 14.1702 14.0303 14.0295C14.171 13.8889 14.25 13.6981 14.25 13.4992C14.25 13.3003 14.171 13.1095 14.0303 12.9689C13.8897 12.8282 13.6989 12.7492 13.5 12.7492C13.3011 12.7492 13.1103 12.8282 12.9697 12.9689C12.829 13.1095 12.75 13.3003 12.75 13.4992C12.75 13.6981 12.829 13.8889 12.9697 14.0295C13.1103 14.1702 13.3011 14.2492 13.5 14.2492Z"
@@ -360,84 +464,128 @@ export default function MyReports() {
 
         {/* Reports Cards */}
         <div className="space-y-6 mb-8">
-          {reports.map((report) => (
-            <div
-              key={report.id}
-              className="border border-gray-200 rounded-lg p-4 sm:p-6 bg-white hover:shadow-md transition-all duration-150"
-            >
-              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-4">
-                <div className="flex-1">
-                  <h3 className="text-lg font-semibold text-gray-900 mb-3">
-                    {report.month}
-                  </h3>
-                  <div className="flex flex-col sm:flex-row sm:items-baseline gap-8 mb-3">
-                    <div>
-                      <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">
-                        Score
-                      </p>
-                      <p className="text-xl sm:text-2xl font-bold text-gray-900">
-                        {report.score}
-                        <span>/100</span>
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">
-                        Savings
-                      </p>
-                      <p className="text-xl sm:text-2xl font-bold text-accent">
-                        {report.savings}
-                      </p>
-                    </div>
-                    {report.badge && (
-                      <div className="text-sm text-gray-500 sm:ml-4 sm:mt-2">
-                        {report.badge}
+          {hasReports ? (
+            reportList.map((report) => (
+              <div
+                key={report.id}
+                className="border border-gray-200 rounded-lg p-4 sm:p-6 bg-white hover:shadow-md transition-all duration-150"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-4">
+                  <div className="flex-1">
+                    <h3 className="text-lg font-semibold text-gray-900 mb-3">
+                      {report.month}
+                    </h3>
+                    {report.metrics ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-3">
+                        <div>
+                          <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">
+                            Total Transactions
+                          </p>
+                          <p className="text-xl sm:text-2xl font-bold text-gray-900">
+                            {report.metrics.totalTransactions != null
+                              ? report.metrics.totalTransactions.toLocaleString()
+                              : "--"}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">
+                            Flagged Transactions
+                          </p>
+                          <p className="text-xl sm:text-2xl font-bold text-gray-900">
+                            {report.metrics.flaggedTransactions != null
+                              ? report.metrics.flaggedTransactions.toLocaleString()
+                              : "--"}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">
+                            Potential Savings
+                          </p>
+                          <p className="text-xl sm:text-2xl font-bold text-accent">
+                            {formatCurrency(
+                              report.metrics.potentialSavingsUsd
+                            )}
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col sm:flex-row sm:items-baseline gap-8 mb-3">
+                        <div>
+                          <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">
+                            Score
+                          </p>
+                          <p className="text-xl sm:text-2xl font-bold text-gray-900">
+                            {report.score}
+                            <span>
+                              {report.score === "--" ? "" : "/100"}
+                            </span>
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">
+                            Savings
+                          </p>
+                          <p className="text-xl sm:text-2xl font-bold text-accent">
+                            {report.savings}
+                          </p>
+                        </div>
+                        {report.badge && (
+                          <div className="text-sm text-gray-500 sm:ml-4 sm:mt-2">
+                            {report.badge}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
-                </div>
-
-                {/* Status Badge */}
-                <div className="flex items-center gap-2">
-                  <div
-                    className={`px-3 py-1 rounded-full text-xs font-medium ${report.statusColor} w-fit`}
-                  >
-                    {report.status}
+                  <div className="flex items-center gap-2">
+                    <div
+                      className={`px-3 py-1 rounded-full text-xs font-medium ${report.statusColor} w-fit`}
+                    >
+                      {report.status}
+                    </div>
+                    <button
+                      onClick={() =>
+                        getReportStatus(report.raw?.id ?? report.id)
+                      }
+                      title="Check status (logs only)"
+                      className="text-xs text-gray-500 hover:text-gray-700 px-2 py-1"
+                    >
+                      Check Status
+                    </button>
                   </div>
-                  {/* small status-check button (logs only) */}
-                  <button
-                    onClick={() => getReportStatus(report.id)}
-                    title="Check status (logs only)"
-                    className="text-xs text-gray-500 hover:text-gray-700 px-2 py-1"
-                  >
-                    Check Status
-                  </button>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-3 sm:justify-end">
+                  {report.actions.map((action, idx) => (
+                    <button
+                      key={`${report.id}-${idx}`}
+                      className={`px-5 py-2.5 rounded-md cursor-pointer font-medium text-sm transition-colors ${
+                        action.includes("Purchase")
+                          ? "bg-accent hover:bg-accent/90 text-white"
+                          : action.includes("View")
+                          ? "bg-accent hover:bg-accent/90 text-white"
+                          : "border border-gray-300 text-gray-700 hover:bg-gray-50"
+                      }`}
+                      onClick={() => handleAction(action, report)}
+                    >
+                      {action}
+                    </button>
+                  ))}
                 </div>
               </div>
-
-              {/* Actions */}
-              <div className="flex flex-col sm:flex-row gap-3 sm:justify-end">
-                {report.actions.map((action, idx) => (
-                  <button
-                    key={idx}
-                    className={`px-5 py-2.5 rounded-md cursor-pointer font-medium text-sm transition-colors ${
-                      action.includes("Purchase")
-                        ? "bg-accent hover:bg-accent/90 text-white"
-                        : action.includes("View")
-                        ? "bg-accent hover:bg-accent/90 text-white"
-                        : "border border-gray-300 text-gray-700 hover:bg-gray-50"
-                    }`}
-                    onClick={() => handleAction(action, report)}
-                  >
-                    {action}
-                  </button>
-                ))}
-              </div>
+            ))
+          ) : (
+            <div className="border border-gray-200 rounded-lg p-6 sm:p-10 bg-white text-center text-gray-700 text-sm sm:text-base">
+              There is No report found.
             </div>
-          ))}
+          )}
         </div>
         <CustomPagination
           currentPage={currentPage}
           setCurrentPage={setCurrentPage}
+          totalPages={Math.max(paginationInfo.totalPages, 1)}
+          disabled={!hasReports}
+          canGoPrev={canGoPrev}
+          canGoNext={canGoNext}
         />
       </div>
     </div>

@@ -21,6 +21,7 @@ export const FileUploadArea = forwardRef(
     const [isSimulating, setIsSimulating] = useState(false);
     const [isReady, setIsReady] = useState(false);
     const [isRealUploading, setIsRealUploading] = useState(false);
+    const [currentFile, setCurrentFile] = useState(null); // Store the actual file object
 
     useEffect(() => {
       if (isDraggingFile !== undefined) {
@@ -63,6 +64,7 @@ export const FileUploadArea = forwardRef(
 
     const startUpload = async (file) => {
       setFileName(file.name);
+      setCurrentFile(file); // Store the file object
       setIsSimulating(true);
       setUploadProgress(0);
       setIsReady(false);
@@ -147,12 +149,25 @@ export const FileUploadArea = forwardRef(
                 onClick={(e) => {
                   e.stopPropagation();
                   setIsRealUploading(true);
-                  setUploadProgress(0); // Reset for real upload
-                  uploadCsvApiHandler((progress) => {
+                  setUploadProgress(0);
+
+                  uploadCsvApiHandler(currentFile, (progress) => {
                     setUploadProgress(progress);
-                  }).finally(() => {
-                    setIsRealUploading(false);
-                  });
+                  })
+                    .then((result) => {
+                      if (result !== false) {
+                        setFileName("");
+                        setCurrentFile(null);
+                        setIsReady(false);
+                        setUploadProgress(0);
+                        if (setFile) {
+                          setFile(null);
+                        }
+                      }
+                    })
+                    .finally(() => {
+                      setIsRealUploading(false);
+                    });
                 }}
                 disabled={isRealUploading}
                 className="max-w-46 w-46 min-w-32 h-12 text-accent font-bold border-2 border-accent rounded-md hover:bg-accent/10 transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"

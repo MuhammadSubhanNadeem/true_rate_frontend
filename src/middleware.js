@@ -52,7 +52,9 @@ export async function middleware(req) {
   return NextResponse.next();
 }
 export const config = {
-  matcher: ["/verify-email"],
-  matcher: ["/signin"],
-  matcher: ["/dashboard"],
+  matcher: [
+    "/signin",
+    "/dashboard/:path*",
+    "/verify-email",
+  ],
 };

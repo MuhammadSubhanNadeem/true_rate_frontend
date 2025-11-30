@@ -1,5 +1,14 @@
 "use client";
 
+/**
+ * Upload Page - Restored Original UI
+ *
+ * Integration logic runs in background:
+ * - Wizard session created automatically when needed
+ * - Polling happens behind the scenes
+ * - User sees original simple UI
+ */
+
 import { ConnectionStatus } from "@/components/dashboard/upload-new-scan/connection-status";
 import { HeaderSection } from "@/components/dashboard/upload-new-scan/header-section";
 import { MonthlyUploadSection } from "@/components/dashboard/upload-new-scan/monthly-upload-section";

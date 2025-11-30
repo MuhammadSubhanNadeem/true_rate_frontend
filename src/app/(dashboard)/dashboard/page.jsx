@@ -112,7 +112,6 @@ export default function DashboardEntryPage() {
               )}
               <button
                 onClick={() => {
-                  console.log(fileInputRef.current);
                   fileInputRef.current?.click();
                   setIsDragging(true);
                 }}

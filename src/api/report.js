@@ -4,6 +4,16 @@ import { apiFetch } from "./config";
 export const getReports = async (XIOGuardToken, filters = {}) => {
   const params = new URLSearchParams();
 
+  const merchantId =
+    filters.merchant_id ??
+    filters.merchantId ??
+    null;
+  if (!merchantId) {
+    throw new Error("merchant_id is required");
+  }
+  params.append("merchant_id", merchantId);
+
+  // Optional parameters
   if (filters.type) params.append("type", filters.type);
   if (filters.status) params.append("status", filters.status);
   params.append("limit", (filters.limit || 50).toString());

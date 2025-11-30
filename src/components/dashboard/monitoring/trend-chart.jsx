@@ -8,7 +8,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-const chartData = [
+const DEFAULT_CHART_DATA = [
   { month: "May", baseRate: 2.2, currentRate: 2.0 },
   { month: "Jun", baseRate: 2.05, currentRate: 1.7 },
   { month: "Jul", baseRate: 1.95, currentRate: 1.5 },
@@ -17,7 +17,10 @@ const chartData = [
   { month: "Oct", baseRate: 1.7, currentRate: 1.05 },
 ];
 
-export default function TrendChart() {
+export default function TrendChart({ data }) {
+  const chartData =
+    Array.isArray(data) && data.length ? data : DEFAULT_CHART_DATA;
+
   return (
     <div className="border border-gray-200 rounded-lg p-6 mb-8 bg-white">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
