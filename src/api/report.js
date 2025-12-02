@@ -1,13 +1,10 @@
 import { apiFetch } from "./config";
 
 // Get reports list
-export const getReports = async (XIOGuardToken, filters = {}) => {
+export const getReports = async (accessToken, filters = {}) => {
   const params = new URLSearchParams();
 
-  const merchantId =
-    filters.merchant_id ??
-    filters.merchantId ??
-    null;
+  const merchantId = filters.merchant_id ?? filters.merchantId ?? null;
   if (!merchantId) {
     throw new Error("merchant_id is required");
   }
@@ -21,9 +18,9 @@ export const getReports = async (XIOGuardToken, filters = {}) => {
 
   console.log(params.toString(), "params");
 
-  return apiFetch(`/reports?${params.toString()}`, {
+  return apiFetch(`/portal/reports?${params.toString()}`, {
     headers: {
-      "X-IOGuard-Token": XIOGuardToken,
+      Authorization: `Bearer ${accessToken}`,
     },
   });
 };

@@ -240,7 +240,11 @@ export function MainStore({ children }) {
         "stripe_pending_account_id"
       );
 
-      if (!pendingAccountId) {
+      // Check for authorization code in URL
+      const searchParams = new URLSearchParams(window.location.search);
+      const authorizationCode = searchParams.get("code");
+
+      if (!pendingAccountId || !authorizationCode) {
         return; // No pending connection to complete
       }
 
@@ -252,10 +256,10 @@ export function MainStore({ children }) {
         return;
       }
 
-      // Call connectStripe with the stored account_id
+      // Call connectStripe with the authorization code
       let connectResponse = await connectStripe(
         tokens.access_token,
-        pendingAccountId
+        authorizationCode
       );
       console.log("Stripe connection completed:", connectResponse);
 
@@ -275,6 +279,10 @@ export function MainStore({ children }) {
 
       // Clear the temporary storage
       localStorage.removeItem("stripe_pending_account_id");
+
+      // Clean URL
+      const newUrl = window.location.pathname;
+      window.history.replaceState({}, document.title, newUrl);
 
       loader.hide();
       toast.success("Stripe connected successfully");
@@ -396,8 +404,14 @@ export function MainStore({ children }) {
 
         if (res?.detail === "Invalid authentication token") {
           if (shouldRetry) {
-            const refreshed = await refreshTokenHandler(router, setUser, setIsLoading);
-            return refreshed ? monitoring.fetchMonitoringReport(month, false) : null;
+            const refreshed = await refreshTokenHandler(
+              router,
+              setUser,
+              setIsLoading
+            );
+            return refreshed
+              ? monitoring.fetchMonitoringReport(month, false)
+              : null;
           }
           return null;
         }
@@ -443,8 +457,14 @@ export function MainStore({ children }) {
           err?.message;
 
         if (shouldRetry && detail === "Invalid authentication token") {
-          const refreshed = await refreshTokenHandler(router, setUser, setIsLoading);
-          return refreshed ? monitoring.fetchMonitoringReport(month, false) : null;
+          const refreshed = await refreshTokenHandler(
+            router,
+            setUser,
+            setIsLoading
+          );
+          return refreshed
+            ? monitoring.fetchMonitoringReport(month, false)
+            : null;
         }
 
         const fallback =
@@ -520,9 +540,12 @@ export function MainStore({ children }) {
   };
 
   const reportsApi = {
-    fetchReports: async (XIOGuardToken, filters = {}) => {
+    fetchReports: async (filters = {}) => {
       try {
-        const res = await getReports(XIOGuardToken, filters);
+        const tokens = getTokens();
+        if (!tokens?.access_token) return null;
+
+        const res = await getReports(tokens.access_token, filters);
         setApiCall((prev) => ({
           ...prev,
           monitoring: {
@@ -768,7 +791,12 @@ export function MainStore({ children }) {
      *
      * WHAT: Uses the stored session_id and returns a job reference for polling.
      */
-    uploadWizardCsv: async (sessionId, merchantId, file, processorHint = null) => {
+    uploadWizardCsv: async (
+      sessionId,
+      merchantId,
+      file,
+      processorHint = null
+    ) => {
       try {
         setTimeout(() => loader.show(), 0);
 
@@ -946,10 +974,7 @@ export function MainStore({ children }) {
         return null;
       }
     },
-    fetchInvoices: async (
-      params = {},
-      shouldRetry = true
-    ) => {
+    fetchInvoices: async (params = {}, shouldRetry = true) => {
       try {
         const tokens = getTokens();
         if (!tokens?.access_token) return null;

@@ -32,6 +32,7 @@ export default function MyReports() {
   const router = useRouter();
   const [reportList, setReportList] = useState([]);
   const toastShownRef = useRef(false);
+  const lastFetchParamsRef = useRef(null);
   const [paginationInfo, setPaginationInfo] = useState({
     totalPages: 1,
     hasNext: false,
@@ -41,10 +42,6 @@ export default function MyReports() {
     apiCall?.account?.profile?.merchant_id ||
     apiCall?.monitoring?.monitoring_report?.merchant_id ||
     null;
-
-  useEffect(() => {
-    console.log(currentPage);
-  }, [currentPage]);
 
   const formatDate = (date) => {
     if (!date) return "";
@@ -115,10 +112,18 @@ export default function MyReports() {
     }
 
     try {
-      const XIOGuardToken = "dev-token";
-      const res = apiCall?.reports?.fetchReports
-        ? await apiCall.reports.fetchReports(XIOGuardToken, params)
-        : await getReports(XIOGuardToken, params);
+      let res;
+      if (apiCall?.reports?.fetchReports) {
+        res = await apiCall.reports.fetchReports(params);
+      } else {
+        const tokenData = localStorage.getItem("tokens");
+        const accessToken = tokenData
+          ? JSON.parse(tokenData)?.access_token?.trim()
+          : null;
+        if (accessToken) {
+          res = await getReports(accessToken, params);
+        }
+      }
 
       const rawItems =
         res?.data?.items ??
@@ -128,8 +133,7 @@ export default function MyReports() {
 
       const filteredItems = Array.isArray(rawItems)
         ? rawItems.filter(
-            (item) =>
-              (item?.status ?? "").toString().toLowerCase() !== "error"
+            (item) => (item?.status ?? "").toString().toLowerCase() !== "error"
           )
         : [];
 
@@ -152,9 +156,7 @@ export default function MyReports() {
         if (item?.can_download_csv) actions.push("Download CSV");
         if (item?.can_download_flagged) actions.push("Download Flagged");
         if (item?.can_purchase && !isReady)
-          actions.push(
-            `Purchase Report - ${item?.price_display ?? "$1,500"}`
-          );
+          actions.push(`Purchase Report - ${item?.price_display ?? "$1,500"}`);
         if (!actions.length) actions.push("View Report");
 
         const createdAt =
@@ -205,7 +207,11 @@ export default function MyReports() {
         res?.data?.pagination ??
         {};
       const totalCount =
-        meta?.total ?? meta?.count ?? meta?.total_count ?? meta?.records ?? null;
+        meta?.total ??
+        meta?.count ??
+        meta?.total_count ??
+        meta?.records ??
+        null;
       const totalPagesFromMeta =
         meta?.total_pages ??
         meta?.totalPages ??
@@ -344,6 +350,22 @@ export default function MyReports() {
       return;
     }
     const type = mapTabToType(activeTab);
+
+    // Create a unique key for the current fetch parameters
+    const paramsKey = JSON.stringify({
+      merchantId,
+      currentPage,
+      type,
+      fromDate: fromDate ? fromDate.toISOString() : null,
+      toDate: toDate ? toDate.toISOString() : null,
+    });
+
+    // Prevent duplicate fetch for the same parameters
+    if (lastFetchParamsRef.current === paramsKey) {
+      return;
+    }
+
+    lastFetchParamsRef.current = paramsKey;
     fetchReports(currentPage, type);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [merchantId, currentPage, activeTab, fromDate, toDate]);
@@ -410,7 +432,10 @@ export default function MyReports() {
                 </div>
               )}
             </div>
-            <button onClick={() => router.push('/dashboard/upload-new-scan')} className="bg-accent hover:bg-accent/90 text-white px-4 py-2 rounded-md cursor-pointer flex items-center gap-2 text-sm w-full sm:w-auto justify-center">
+            <button
+              onClick={() => router.push("/dashboard/upload-new-scan")}
+              className="bg-accent hover:bg-accent/90 text-white px-4 py-2 rounded-md cursor-pointer flex items-center gap-2 text-sm w-full sm:w-auto justify-center"
+            >
               <svg className="w-3 h-3 fill-white" viewBox="0 0 16 16">
                 <path
                   d="M9 3.41484V10.9992C9 11.5523 8.55313 11.9992 8 11.9992C7.44688 11.9992 7 11.5523 7 10.9992V3.41484L4.70625 5.70859C4.31563 6.09922 3.68125 6.09922 3.29063 5.70859C2.9 5.31797 2.9 4.68359 3.29063 4.29297L7.29063 0.292969C7.68125 -0.0976562 8.31563 -0.0976562 8.70625 0.292969L12.7063 4.29297C13.0969 4.68359 13.0969 5.31797 12.7063 5.70859C12.3156 6.09922 11.6812 6.09922 11.2906 5.70859L9 3.41484ZM2 10.9992H6C6 12.1023 6.89687 12.9992 8 12.9992C9.10312 12.9992 10 12.1023 10 10.9992H14C15.1031 10.9992 16 11.8961 16 12.9992V13.9992C16 15.1023 15.1031 15.9992 14 15.9992H2C0.896875 15.9992 0 15.1023 0 13.9992V12.9992C0 11.8961 0.896875 10.9992 2 10.9992ZM13.5 14.2492C13.6989 14.2492 13.8897 14.1702 14.0303 14.0295C14.171 13.8889 14.25 13.6981 14.25 13.4992C14.25 13.3003 14.171 13.1095 14.0303 12.9689C13.8897 12.8282 13.6989 12.7492 13.5 12.7492C13.3011 12.7492 13.1103 12.8282 12.9697 12.9689C12.829 13.1095 12.75 13.3003 12.75 13.4992C12.75 13.6981 12.829 13.8889 12.9697 14.0295C13.1103 14.1702 13.3011 14.2492 13.5 14.2492Z"
@@ -502,9 +527,7 @@ export default function MyReports() {
                             Potential Savings
                           </p>
                           <p className="text-xl sm:text-2xl font-bold text-accent">
-                            {formatCurrency(
-                              report.metrics.potentialSavingsUsd
-                            )}
+                            {formatCurrency(report.metrics.potentialSavingsUsd)}
                           </p>
                         </div>
                       </div>
@@ -516,9 +539,7 @@ export default function MyReports() {
                           </p>
                           <p className="text-xl sm:text-2xl font-bold text-gray-900">
                             {report.score}
-                            <span>
-                              {report.score === "--" ? "" : "/100"}
-                            </span>
+                            <span>{report.score === "--" ? "" : "/100"}</span>
                           </p>
                         </div>
                         <div>
