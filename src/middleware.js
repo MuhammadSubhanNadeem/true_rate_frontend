@@ -17,13 +17,6 @@ export async function middleware(req) {
     if (!isSignin) {
       return NextResponse.redirect(new URL("/signin", req.url));
     }
-    // handling connect Stripe
-    // console.log(url);
-    // console.log(req);
-    
-    // if(url.pathname === "/dashboard/stripe/connect") {
-    //   console.log(req);
-    // }
   }
   // Match only this route
   if (url.pathname === "/verify-email") {
@@ -48,6 +41,48 @@ export async function middleware(req) {
       return NextResponse.redirect(new URL("/server-error", req.url));
     }
   }
+  if (url.pathname === "/stripe/callback") {
+    let stripeAccountId = req.cookies.get("stripe_account_id")?.value;
+    let accessToken = req.cookies.get("access_token")?.value;
+
+    if (!stripeAccountId) {
+      return NextResponse.redirect(new URL("/dashboard", req.url));
+    }
+
+    try {
+      const API_BASE_URL =
+        process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+      const res = await fetch(`${API_BASE_URL}/api/v1/account/stripe/connect`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          authorization_code: stripeAccountId,
+          state: null,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (data?.connected) {
+        return NextResponse.redirect(
+          new URL("/dashboard?success=stripeconnected", req.url)
+        );
+      } else {
+        return NextResponse.redirect(
+          new URL("/dashboard?error=Stripe connection failed", req.url)
+        );
+      }
+    } catch (error) {
+      console.log(error);
+
+      return NextResponse.redirect(
+        new URL("/dashboard?error=Stripe connection failed", req.url)
+      );
+    }
+  }
 
   return NextResponse.next();
 }
@@ -56,5 +91,6 @@ export const config = {
     "/signin",
     "/dashboard/:path*",
     "/verify-email",
+    "/stripe/callback",
   ],
 };

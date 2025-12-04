@@ -3,6 +3,7 @@ import { authMe, refreshToken } from "@/api/account";
 import {
   getProfile,
   updateProfile as apiUpdateProfile,
+  changePassword as apiChangePassword,
   stripeOnboard,
   connectStripe,
   disconnectStripe,
@@ -38,9 +39,11 @@ import {
   addBillingPaymentMethod,
   deleteBillingPaymentMethod,
   setDefaultBillingPaymentMethod,
+  getPortalSubscription,
   pauseMonitoringSubscription,
   resumeMonitoringSubscription,
   cancelMonitoringSubscription,
+  changeSubscriptionPlan,
 } from "@/api/billing";
 import { loader } from "@/lib/loader";
 import { usePathname, useRouter } from "next/navigation";
@@ -168,7 +171,7 @@ export function MainStore({ children }) {
     }
   };
 
-  const updateProfile = async (payload) => {
+  const updateProfile = async (payload, shouldRetry = true) => {
     try {
       setTimeout(() => loader.show(), 0);
       const tokenData = localStorage.getItem("tokens");
@@ -180,18 +183,107 @@ export function MainStore({ children }) {
         return null;
       }
       const res = await apiUpdateProfile(access_token, payload);
+
+      if (res?.detail === "Invalid authentication token") {
+        if (shouldRetry) {
+          const refreshed = await refreshTokenHandler(
+            router,
+            setUser,
+            setIsLoading
+          );
+          return refreshed ? updateProfile(payload, false) : null;
+        }
+        return null;
+      }
+
       loader.hide();
       // refresh profile on success
       await fetchProfile();
       return res;
     } catch (err) {
       loader.hide();
+      const detail =
+        err?.detail ||
+        err?.response?.data?.detail ||
+        err?.data?.detail ||
+        err?.message;
+
+      if (shouldRetry && detail === "Invalid authentication token") {
+        const refreshed = await refreshTokenHandler(
+          router,
+          setUser,
+          setIsLoading
+        );
+        return refreshed ? updateProfile(payload, false) : null;
+      }
+
       console.error("updateProfile error:", err);
       return null;
     }
   };
 
-  const connectStripeHandler = async () => {
+  const changePassword = async (
+    currentPassword,
+    newPassword,
+    shouldRetry = true
+  ) => {
+    try {
+      setTimeout(() => loader.show(), 0);
+      const tokens = getTokens();
+      if (!tokens?.access_token) {
+        loader.hide();
+        return null;
+      }
+
+      const res = await apiChangePassword(
+        tokens.access_token,
+        currentPassword,
+        newPassword
+      );
+
+      if (res?.detail === "Invalid authentication token") {
+        if (shouldRetry) {
+          const refreshed = await refreshTokenHandler(
+            router,
+            setUser,
+            setIsLoading
+          );
+          return refreshed
+            ? changePassword(currentPassword, newPassword, false)
+            : null;
+        }
+        return null;
+      }
+
+      loader.hide();
+      toast.success("Password changed successfully");
+      return res;
+    } catch (err) {
+      loader.hide();
+      const detail =
+        err?.detail ||
+        err?.response?.data?.detail ||
+        err?.data?.detail ||
+        err?.message;
+
+      if (shouldRetry && detail === "Invalid authentication token") {
+        const refreshed = await refreshTokenHandler(
+          router,
+          setUser,
+          setIsLoading
+        );
+        return refreshed
+          ? changePassword(currentPassword, newPassword, false)
+          : null;
+      }
+
+      console.error("changePassword error:", err);
+      toast.error(detail || "Failed to change password");
+      return null;
+    }
+  };
+
+  const connectStripeHandler = async (shouldRetry = true) => {
     try {
       setTimeout(() => loader.show(), 0);
       const tokens = getTokens();
@@ -202,22 +294,39 @@ export function MainStore({ children }) {
 
       let return_url = `${
         process.env?.NEXT_PUBLIC_FRONTEND_URL || "http://localhost:3000"
-      }/dashboard/`;
+      }/stripe/callback`;
       let refresh_url = `${
         process.env?.NEXT_PUBLIC_FRONTEND_URL || "http://localhost:3000"
-      }/dashboard/`;
+      }/stripe/refresh`;
 
       let response = await stripeOnboard(
         tokens.access_token,
         return_url,
         refresh_url
       );
+
+      if (response?.detail === "Invalid authentication token") {
+        if (shouldRetry) {
+          const refreshed = await refreshTokenHandler(
+            router,
+            setUser,
+            setIsLoading
+          );
+          return refreshed ? connectStripeHandler(false) : null;
+        }
+        return null;
+      }
+
       const account_id = response?.account_id;
       const onboarding_url = response?.onboarding_url;
 
       if (account_id && onboarding_url) {
-        // Store account_id temporarily in localStorage
-        localStorage.setItem("stripe_pending_account_id", account_id);
+        // Set cookies for middleware
+        // Set stripe_account_id
+        document.cookie = `stripe_account_id=${account_id}; path=/; max-age=3600`;
+        // Set access_token so middleware can use it
+        document.cookie = `access_token=${tokens.access_token}; path=/; max-age=3600`;
+
         loader.hide();
         // Redirect user to Stripe onboarding
         window.location.href = onboarding_url;
@@ -228,6 +337,21 @@ export function MainStore({ children }) {
       return;
     } catch (err) {
       loader.hide();
+      const detail =
+        err?.detail ||
+        err?.response?.data?.detail ||
+        err?.data?.detail ||
+        err?.message;
+
+      if (shouldRetry && detail === "Invalid authentication token") {
+        const refreshed = await refreshTokenHandler(
+          router,
+          setUser,
+          setIsLoading
+        );
+        return refreshed ? connectStripeHandler(false) : null;
+      }
+
       console.error("connectStripeHandler error:", err);
       toast.error("Stripe connection failed");
     }
@@ -295,7 +419,7 @@ export function MainStore({ children }) {
     }
   };
 
-  const disconnectStripeHandler = async () => {
+  const disconnectStripeHandler = async (shouldRetry = true) => {
     try {
       setTimeout(() => loader.show(), 0);
       const tokens = getTokens();
@@ -312,7 +436,19 @@ export function MainStore({ children }) {
         return;
       }
 
-      await disconnectStripe(tokens.access_token, account_id);
+      const res = await disconnectStripe(tokens.access_token, account_id);
+
+      if (res?.detail === "Invalid authentication token") {
+        if (shouldRetry) {
+          const refreshed = await refreshTokenHandler(
+            router,
+            setUser,
+            setIsLoading
+          );
+          return refreshed ? disconnectStripeHandler(false) : null;
+        }
+        return null;
+      }
 
       setApiCall((prev) => ({
         ...prev,
@@ -330,12 +466,32 @@ export function MainStore({ children }) {
       toast.success("Stripe disconnected successfully");
     } catch (err) {
       loader.hide();
+      const detail =
+        err?.detail ||
+        err?.response?.data?.detail ||
+        err?.data?.detail ||
+        err?.message;
+
+      if (shouldRetry && detail === "Invalid authentication token") {
+        const refreshed = await refreshTokenHandler(
+          router,
+          setUser,
+          setIsLoading
+        );
+        return refreshed ? disconnectStripeHandler(false) : null;
+      }
+
       console.error("disconnectStripeHandler error:", err);
       toast.error("Stripe disconnection failed");
     }
   };
 
-  const toggle2FAHandler = async (enabled, otpCode = null, secret = null) => {
+  const toggle2FAHandler = async (
+    enabled,
+    otpCode = null,
+    secret = null,
+    shouldRetry = true
+  ) => {
     try {
       setTimeout(() => loader.show(), 0);
       const tokens = getTokens();
@@ -350,6 +506,20 @@ export function MainStore({ children }) {
         otpCode,
         secret
       );
+
+      if (res?.detail === "Invalid authentication token") {
+        if (shouldRetry) {
+          const refreshed = await refreshTokenHandler(
+            router,
+            setUser,
+            setIsLoading
+          );
+          return refreshed
+            ? toggle2FAHandler(enabled, otpCode, secret, false)
+            : false;
+        }
+        return false;
+      }
 
       if (res?.detail && res?.status) {
         loader.hide();
@@ -380,6 +550,23 @@ export function MainStore({ children }) {
       return true;
     } catch (err) {
       loader.hide();
+      const detail =
+        err?.detail ||
+        err?.response?.data?.detail ||
+        err?.data?.detail ||
+        err?.message;
+
+      if (shouldRetry && detail === "Invalid authentication token") {
+        const refreshed = await refreshTokenHandler(
+          router,
+          setUser,
+          setIsLoading
+        );
+        return refreshed
+          ? toggle2FAHandler(enabled, otpCode, secret, false)
+          : false;
+      }
+
       console.error("toggle2FAHandler error:", err);
       toast.error("Failed to update 2FA settings");
       return false;
@@ -493,12 +680,25 @@ export function MainStore({ children }) {
         return null;
       }
     },
-    exportPdf: async (month) => {
+    exportPdf: async (month, shouldRetry = true) => {
       try {
         const tokens = getTokens();
         if (!tokens?.access_token) return null;
 
         const res = await exportMonitoringPdf(tokens.access_token, month);
+
+        if (res?.detail === "Invalid authentication token") {
+          if (shouldRetry) {
+            const refreshed = await refreshTokenHandler(
+              router,
+              setUser,
+              setIsLoading
+            );
+            return refreshed ? monitoring.exportPdf(month, false) : null;
+          }
+          return null;
+        }
+
         if (res?.detail) {
           toast.error(res.detail);
           return null;
@@ -511,16 +711,39 @@ export function MainStore({ children }) {
           err?.response?.data?.detail ||
           err?.data?.detail ||
           err?.message;
+
+        if (shouldRetry && detail === "Invalid authentication token") {
+          const refreshed = await refreshTokenHandler(
+            router,
+            setUser,
+            setIsLoading
+          );
+          return refreshed ? monitoring.exportPdf(month, false) : null;
+        }
+
         toast.error(detail || "Failed to generate PDF export");
         return null;
       }
     },
-    exportCsv: async (month) => {
+    exportCsv: async (month, shouldRetry = true) => {
       try {
         const tokens = getTokens();
         if (!tokens?.access_token) return null;
 
         const res = await exportMonitoringCsv(tokens.access_token, month);
+
+        if (res?.detail === "Invalid authentication token") {
+          if (shouldRetry) {
+            const refreshed = await refreshTokenHandler(
+              router,
+              setUser,
+              setIsLoading
+            );
+            return refreshed ? monitoring.exportCsv(month, false) : null;
+          }
+          return null;
+        }
+
         if (typeof res?.detail === "string") {
           toast.error(res.detail);
           return null;
@@ -533,6 +756,16 @@ export function MainStore({ children }) {
           err?.response?.data?.detail ||
           err?.data?.detail ||
           err?.message;
+
+        if (shouldRetry && detail === "Invalid authentication token") {
+          const refreshed = await refreshTokenHandler(
+            router,
+            setUser,
+            setIsLoading
+          );
+          return refreshed ? monitoring.exportCsv(month, false) : null;
+        }
+
         toast.error(detail || "Failed to generate CSV export");
         return null;
       }
@@ -540,12 +773,25 @@ export function MainStore({ children }) {
   };
 
   const reportsApi = {
-    fetchReports: async (filters = {}) => {
+    fetchReports: async (filters = {}, shouldRetry = true) => {
       try {
         const tokens = getTokens();
         if (!tokens?.access_token) return null;
 
         const res = await getReports(tokens.access_token, filters);
+
+        if (res?.detail === "Invalid authentication token") {
+          if (shouldRetry) {
+            const refreshed = await refreshTokenHandler(
+              router,
+              setUser,
+              setIsLoading
+            );
+            return refreshed ? reportsApi.fetchReports(filters, false) : null;
+          }
+          return null;
+        }
+
         setApiCall((prev) => ({
           ...prev,
           monitoring: {
@@ -555,6 +801,21 @@ export function MainStore({ children }) {
         }));
         return res;
       } catch (err) {
+        const detail =
+          err?.detail ||
+          err?.response?.data?.detail ||
+          err?.data?.detail ||
+          err?.message;
+
+        if (shouldRetry && detail === "Invalid authentication token") {
+          const refreshed = await refreshTokenHandler(
+            router,
+            setUser,
+            setIsLoading
+          );
+          return refreshed ? reportsApi.fetchReports(filters, false) : null;
+        }
+
         console.error("fetchReports error:", err);
         return null;
       }
@@ -630,12 +891,33 @@ export function MainStore({ children }) {
       file,
       merchantId,
       format = "auto",
-      onProgress = null
+      onProgress = null,
+      shouldRetry = true
     ) => {
       try {
         setTimeout(() => loader.show(), 0);
 
         const response = await uploadCsv(file, merchantId, format, onProgress);
+
+        if (response?.detail === "Invalid authentication token") {
+          if (shouldRetry) {
+            const refreshed = await refreshTokenHandler(
+              router,
+              setUser,
+              setIsLoading
+            );
+            return refreshed
+              ? uploadApi.quickUpload(
+                  file,
+                  merchantId,
+                  format,
+                  onProgress,
+                  false
+                )
+              : null;
+          }
+          return null;
+        }
 
         loader.hide();
 
@@ -676,6 +958,18 @@ export function MainStore({ children }) {
         const traceId = error?.meta?.trace_id || error?.trace_id;
         const errorMessage =
           error?.detail || error?.message || "Network error during upload";
+
+        if (shouldRetry && errorMessage === "Invalid authentication token") {
+          const refreshed = await refreshTokenHandler(
+            router,
+            setUser,
+            setIsLoading
+          );
+          return refreshed
+            ? uploadApi.quickUpload(file, merchantId, format, onProgress, false)
+            : null;
+        }
+
         toast.error(
           traceId ? `${errorMessage} (Ref: ${traceId})` : errorMessage
         );
@@ -728,11 +1022,29 @@ export function MainStore({ children }) {
      *
      * WHAT: Returns a session_id that we must store and use for all subsequent wizard calls.
      */
-    createWizardSession: async (merchantId, entitlement = "preview") => {
+    createWizardSession: async (
+      merchantId,
+      entitlement = "preview",
+      shouldRetry = true
+    ) => {
       try {
         setTimeout(() => loader.show(), 0);
 
         const response = await createWizardSession(merchantId, entitlement);
+
+        if (response?.detail === "Invalid authentication token") {
+          if (shouldRetry) {
+            const refreshed = await refreshTokenHandler(
+              router,
+              setUser,
+              setIsLoading
+            );
+            return refreshed
+              ? uploadApi.createWizardSession(merchantId, entitlement, false)
+              : null;
+          }
+          return null;
+        }
 
         loader.hide();
 
@@ -775,6 +1087,18 @@ export function MainStore({ children }) {
         const traceId = error?.meta?.trace_id;
         const errorMessage =
           error?.detail || error?.message || "Session creation failed";
+
+        if (shouldRetry && errorMessage === "Invalid authentication token") {
+          const refreshed = await refreshTokenHandler(
+            router,
+            setUser,
+            setIsLoading
+          );
+          return refreshed
+            ? uploadApi.createWizardSession(merchantId, entitlement, false)
+            : null;
+        }
+
         toast.error(
           traceId ? `${errorMessage} (Ref: ${traceId})` : errorMessage
         );
@@ -795,7 +1119,8 @@ export function MainStore({ children }) {
       sessionId,
       merchantId,
       file,
-      processorHint = null
+      processorHint = null,
+      shouldRetry = true
     ) => {
       try {
         setTimeout(() => loader.show(), 0);
@@ -806,6 +1131,26 @@ export function MainStore({ children }) {
           file,
           processorHint
         );
+
+        if (response?.detail === "Invalid authentication token") {
+          if (shouldRetry) {
+            const refreshed = await refreshTokenHandler(
+              router,
+              setUser,
+              setIsLoading
+            );
+            return refreshed
+              ? uploadApi.uploadWizardCsv(
+                  sessionId,
+                  merchantId,
+                  file,
+                  processorHint,
+                  false
+                )
+              : null;
+          }
+          return null;
+        }
 
         loader.hide();
 
@@ -831,6 +1176,24 @@ export function MainStore({ children }) {
         loader.hide();
         const traceId = error?.meta?.trace_id;
         const errorMessage = error?.detail || error?.message || "Upload failed";
+
+        if (shouldRetry && errorMessage === "Invalid authentication token") {
+          const refreshed = await refreshTokenHandler(
+            router,
+            setUser,
+            setIsLoading
+          );
+          return refreshed
+            ? uploadApi.uploadWizardCsv(
+                sessionId,
+                merchantId,
+                file,
+                processorHint,
+                false
+              )
+            : null;
+        }
+
         toast.error(
           traceId ? `${errorMessage} (Ref: ${traceId})` : errorMessage
         );
@@ -848,9 +1211,23 @@ export function MainStore({ children }) {
      * WHAT: We poll this every 2 seconds until status is 'completed' or 'failed'
      * HOW: The usePolling hook manages the interval and stop conditions
      */
-    getWizardStatus: async (sessionId, merchantId) => {
+    getWizardStatus: async (sessionId, merchantId, shouldRetry = true) => {
       try {
         const response = await getWizardIngestStatus(sessionId, merchantId);
+
+        if (response?.detail === "Invalid authentication token") {
+          if (shouldRetry) {
+            const refreshed = await refreshTokenHandler(
+              router,
+              setUser,
+              setIsLoading
+            );
+            return refreshed
+              ? uploadApi.getWizardStatus(sessionId, merchantId, false)
+              : null;
+          }
+          return null;
+        }
 
         // CHECK: Unwrap response envelope OR handle flat response
         let statusData = null;
@@ -879,6 +1256,20 @@ export function MainStore({ children }) {
 
         return response;
       } catch (error) {
+        const errorMessage =
+          error?.detail || error?.message || "Status check failed";
+
+        if (shouldRetry && errorMessage === "Invalid authentication token") {
+          const refreshed = await refreshTokenHandler(
+            router,
+            setUser,
+            setIsLoading
+          );
+          return refreshed
+            ? uploadApi.getWizardStatus(sessionId, merchantId, false)
+            : null;
+        }
+
         console.error("getWizardStatus error:", error);
         return null;
       }
@@ -891,9 +1282,23 @@ export function MainStore({ children }) {
      * WHY: Shows past uploads with their status (Processing vs. Completed)
      * Helps users track all their data ingestion jobs.
      */
-    getHistory: async (merchantId, limit = 20) => {
+    getHistory: async (merchantId, limit = 20, shouldRetry = true) => {
       try {
         const response = await getWizardHistory(merchantId, limit);
+
+        if (response?.detail === "Invalid authentication token") {
+          if (shouldRetry) {
+            const refreshed = await refreshTokenHandler(
+              router,
+              setUser,
+              setIsLoading
+            );
+            return refreshed
+              ? uploadApi.getHistory(merchantId, limit, false)
+              : null;
+          }
+          return null;
+        }
 
         // CHECK: Unwrap response envelope
         if (response?.success === true && response?.data) {
@@ -910,6 +1315,20 @@ export function MainStore({ children }) {
 
         return response;
       } catch (error) {
+        const errorMessage =
+          error?.detail || error?.message || "History fetch failed";
+
+        if (shouldRetry && errorMessage === "Invalid authentication token") {
+          const refreshed = await refreshTokenHandler(
+            router,
+            setUser,
+            setIsLoading
+          );
+          return refreshed
+            ? uploadApi.getHistory(merchantId, limit, false)
+            : null;
+        }
+
         console.error("getHistory error:", error);
         return null;
       }
@@ -922,10 +1341,7 @@ export function MainStore({ children }) {
         const tokens = getTokens();
         if (!tokens?.access_token) return null;
 
-        const res = await getBillingOverview(
-          user?.merchant_id,
-          tokens.access_token
-        );
+        const res = await getBillingOverview(tokens.access_token);
         if (res?.detail === "Invalid authentication token") {
           if (shouldRetry) {
             const refreshed = await refreshTokenHandler(
@@ -979,11 +1395,7 @@ export function MainStore({ children }) {
         const tokens = getTokens();
         if (!tokens?.access_token) return null;
 
-        const res = await getBillingInvoices(
-          user?.merchant_id,
-          tokens.access_token,
-          params
-        );
+        const res = await getBillingInvoices(tokens.access_token, params);
         if (res?.detail === "Invalid authentication token") {
           if (shouldRetry) {
             const refreshed = await refreshTokenHandler(
@@ -1030,10 +1442,7 @@ export function MainStore({ children }) {
         const tokens = getTokens();
         if (!tokens?.access_token) return null;
 
-        const res = await getBillingPaymentMethods(
-          user?.merchant_id,
-          tokens.access_token
-        );
+        const res = await getBillingPaymentMethods(tokens.access_token);
         if (res?.detail === "Invalid authentication token") {
           if (shouldRetry) {
             const refreshed = await refreshTokenHandler(
@@ -1080,11 +1489,7 @@ export function MainStore({ children }) {
         const tokens = getTokens();
         if (!tokens?.access_token) return false;
 
-        const res = await addBillingPaymentMethod(
-          user?.merchant_id,
-          tokens.access_token,
-          payload
-        );
+        const res = await addBillingPaymentMethod(tokens.access_token, payload);
         if (res?.detail === "Invalid authentication token") {
           const refreshed = await refreshTokenHandler(
             router,
@@ -1109,7 +1514,6 @@ export function MainStore({ children }) {
         if (!tokens?.access_token || !methodId) return false;
 
         const res = await setDefaultBillingPaymentMethod(
-          user?.merchant_id,
           tokens.access_token,
           methodId
         );
@@ -1137,7 +1541,6 @@ export function MainStore({ children }) {
         if (!tokens?.access_token || !methodId) return false;
 
         const res = await deleteBillingPaymentMethod(
-          user?.merchant_id,
           tokens.access_token,
           methodId
         );
@@ -1167,78 +1570,245 @@ export function MainStore({ children }) {
         return false;
       }
     },
-    pauseSubscription: async () => {
+    fetchSubscription: async (shouldRetry = true) => {
+      try {
+        const tokens = getTokens();
+        if (!tokens?.access_token) return null;
+
+        const res = await getPortalSubscription(tokens.access_token);
+        if (res?.detail === "Invalid authentication token") {
+          if (shouldRetry) {
+            const refreshed = await refreshTokenHandler(
+              router,
+              setUser,
+              setIsLoading
+            );
+            return refreshed ? billing.fetchSubscription(false) : null;
+          }
+          return null;
+        }
+
+        setApiCall((prev) => ({
+          ...prev,
+          billing: {
+            ...prev.billing,
+            subscription: res,
+          },
+        }));
+        return res;
+      } catch (err) {
+        const detail =
+          err?.detail ||
+          err?.response?.data?.detail ||
+          err?.data?.detail ||
+          err?.message;
+
+        if (shouldRetry && detail === "Invalid authentication token") {
+          const refreshed = await refreshTokenHandler(
+            router,
+            setUser,
+            setIsLoading
+          );
+          return refreshed ? billing.fetchSubscription(false) : null;
+        }
+
+        console.error("fetchSubscription error:", err);
+        return null;
+      }
+    },
+    pauseSubscription: async (shouldRetry = true) => {
       try {
         const tokens = getTokens();
         if (!tokens?.access_token) return false;
 
         const res = await pauseMonitoringSubscription(tokens.access_token);
         if (res?.detail === "Invalid authentication token") {
+          if (shouldRetry) {
+            const refreshed = await refreshTokenHandler(
+              router,
+              setUser,
+              setIsLoading
+            );
+            return refreshed ? billing.pauseSubscription(false) : false;
+          }
+          return false;
+        }
+
+        await billing.fetchSubscription(false);
+        toast.success("Subscription paused");
+        return true;
+      } catch (err) {
+        const detail =
+          err?.detail ||
+          err?.response?.data?.detail ||
+          err?.data?.detail ||
+          err?.message;
+
+        if (shouldRetry && detail === "Invalid authentication token") {
           const refreshed = await refreshTokenHandler(
             router,
             setUser,
             setIsLoading
           );
-          return refreshed ? billing.pauseSubscription() : false;
+          return refreshed ? billing.pauseSubscription(false) : false;
         }
 
-        await billing.fetchOverview(false);
-        toast.success("Monitoring paused");
-        return true;
-      } catch (err) {
         console.error("pauseSubscription error:", err);
         toast.error("Failed to pause subscription");
         return false;
       }
     },
-    resumeSubscription: async () => {
+    resumeSubscription: async (shouldRetry = true) => {
       try {
         const tokens = getTokens();
         if (!tokens?.access_token) return false;
 
         const res = await resumeMonitoringSubscription(tokens.access_token);
         if (res?.detail === "Invalid authentication token") {
+          if (shouldRetry) {
+            const refreshed = await refreshTokenHandler(
+              router,
+              setUser,
+              setIsLoading
+            );
+            return refreshed ? billing.resumeSubscription(false) : false;
+          }
+          return false;
+        }
+
+        if (res?.detail) {
+          toast.error(res.detail);
+          return false;
+        }
+
+        await billing.fetchSubscription(false);
+        toast.success("Subscription resumed");
+        return true;
+      } catch (err) {
+        const detail =
+          err?.detail ||
+          err?.response?.data?.detail ||
+          err?.data?.detail ||
+          err?.message;
+
+        if (shouldRetry && detail === "Invalid authentication token") {
           const refreshed = await refreshTokenHandler(
             router,
             setUser,
             setIsLoading
           );
-          return refreshed ? billing.resumeSubscription() : false;
+          return refreshed ? billing.resumeSubscription(false) : false;
         }
 
-        await billing.fetchOverview(false);
-        toast.success("Monitoring resumed");
-        return true;
-      } catch (err) {
         console.error("resumeSubscription error:", err);
-        toast.error("Failed to resume subscription");
+        toast.error(detail || "Failed to resume subscription");
         return false;
       }
     },
-    cancelSubscription: async (payload = {}) => {
+    cancelSubscription: async (shouldRetry = true) => {
       try {
         const tokens = getTokens();
         if (!tokens?.access_token) return false;
 
-        const res = await cancelMonitoringSubscription(
-          tokens.refresh_token,
-          payload
-        );
+        const res = await cancelMonitoringSubscription(tokens.access_token);
+
+        // Handle 204 No Content (success) or empty response which might be parsed as null/undefined depending on apiFetch
+        // If res is null/undefined but no error thrown, it might be 204.
+        // However, apiFetch usually returns response.json(). If 204, it might return null or throw SyntaxError if not handled.
+        // Assuming apiFetch handles 204 gracefully or returns null.
+
         if (res?.detail === "Invalid authentication token") {
+          if (shouldRetry) {
+            const refreshed = await refreshTokenHandler(
+              router,
+              setUser,
+              setIsLoading
+            );
+            return refreshed ? billing.cancelSubscription(false) : false;
+          }
+          return false;
+        }
+
+        // Handle specific 404 error structure
+        if (res?.status === 404 && res?.detail === "No subscription found") {
+          toast.error(res.detail);
+          return false;
+        }
+
+        await billing.fetchSubscription(false);
+        toast.success("Subscription cancelled");
+        return true;
+      } catch (err) {
+        const detail =
+          err?.detail ||
+          err?.response?.data?.detail ||
+          err?.data?.detail ||
+          err?.message;
+
+        if (shouldRetry && detail === "Invalid authentication token") {
           const refreshed = await refreshTokenHandler(
             router,
             setUser,
             setIsLoading
           );
-          return refreshed ? billing.cancelSubscription(payload) : false;
+          return refreshed ? billing.cancelSubscription(false) : false;
         }
 
-        await billing.fetchOverview(false);
-        toast.success("Cancellation request received");
-        return true;
-      } catch (err) {
+        // Handle 404 if it comes as an error object
+        if (err?.status === 404 && detail === "No subscription found") {
+          toast.error(detail);
+          return false;
+        }
+
         console.error("cancelSubscription error:", err);
         toast.error("Failed to cancel subscription");
+        return false;
+      }
+    },
+    changePlan: async (newPlan, shouldRetry = true) => {
+      try {
+        const tokens = getTokens();
+        if (!tokens?.access_token) return false;
+
+        const res = await changeSubscriptionPlan(tokens.access_token, newPlan);
+        if (res?.detail === "Invalid authentication token") {
+          if (shouldRetry) {
+            const refreshed = await refreshTokenHandler(
+              router,
+              setUser,
+              setIsLoading
+            );
+            return refreshed ? billing.changePlan(newPlan, false) : false;
+          }
+          return false;
+        }
+
+        if (res?.detail) {
+          toast.error(res.detail);
+          return false;
+        }
+
+        await billing.fetchSubscription(false);
+        toast.success("Plan changed successfully");
+        return true;
+      } catch (err) {
+        const detail =
+          err?.detail ||
+          err?.response?.data?.detail ||
+          err?.data?.detail ||
+          err?.message;
+
+        if (shouldRetry && detail === "Invalid authentication token") {
+          const refreshed = await refreshTokenHandler(
+            router,
+            setUser,
+            setIsLoading
+          );
+          return refreshed ? billing.changePlan(newPlan, false) : false;
+        }
+
+        console.error("changePlan error:", err);
+        toast.error(detail || "Failed to change plan");
         return false;
       }
     },
@@ -1270,6 +1840,7 @@ export function MainStore({ children }) {
       ...apiCall.account,
       fetchProfile,
       updateProfile,
+      changePassword,
       connectStripeHandler,
       disconnectStripeHandler,
       toggle2FAHandler,
@@ -1414,42 +1985,54 @@ async function authMeHandler(
   }
 }
 
-async function refreshTokenHandler(router, setUser, setIsLoading) {
-  try {
-    const tokens = getTokens();
+let refreshPromise = null;
 
-    if (!tokens?.refresh_token) {
+async function refreshTokenHandler(router, setUser, setIsLoading) {
+  if (refreshPromise) {
+    return refreshPromise;
+  }
+
+  refreshPromise = (async () => {
+    try {
+      const tokens = getTokens();
+
+      if (!tokens?.refresh_token) {
+        clearAuth(router);
+        toast.error("Session expired. Please sign in again.");
+        setIsLoading?.(false);
+        return false;
+      }
+
+      const refreshedData = await refreshToken(tokens.refresh_token);
+
+      if (refreshedData?.tokens && refreshedData?.user) {
+        localStorage.setItem("tokens", JSON.stringify(refreshedData.tokens));
+        setUser({
+          id: refreshedData.user.id || "",
+          first_name: refreshedData.user.first_name || "",
+          last_name: refreshedData.user.last_name || "",
+          email: refreshedData.user.email || "",
+          merchant_id: refreshedData.user.merchant_id || "",
+          role: refreshedData.user.role || "",
+          phone_number: refreshedData.user.phone_number || "",
+        });
+        return true;
+      }
+
       clearAuth(router);
       toast.error("Session expired. Please sign in again.");
       setIsLoading?.(false);
       return false;
+    } catch (error) {
+      console.error("Token refresh failed:", error);
+      clearAuth(router);
+      toast.error("Session expired. Please sign in again.");
+      setIsLoading?.(false);
+      return false;
+    } finally {
+      refreshPromise = null;
     }
+  })();
 
-    const refreshedData = await refreshToken(tokens.refresh_token);
-
-    if (refreshedData?.tokens && refreshedData?.user) {
-      localStorage.setItem("tokens", JSON.stringify(refreshedData.tokens));
-      setUser({
-        id: refreshedData.user.id || "",
-        first_name: refreshedData.user.first_name || "",
-        last_name: refreshedData.user.last_name || "",
-        email: refreshedData.user.email || "",
-        merchant_id: refreshedData.user.merchant_id || "",
-        role: refreshedData.user.role || "",
-        phone_number: refreshedData.user.phone_number || "",
-      });
-      return true;
-    }
-
-    clearAuth(router);
-    toast.error("Session expired. Please sign in again.");
-    setIsLoading?.(false);
-    return false;
-  } catch (error) {
-    console.error("Token refresh failed:", error);
-    clearAuth(router);
-    toast.error("Session expired. Please sign in again.");
-    setIsLoading?.(false);
-    return false;
-  }
+  return refreshPromise;
 }

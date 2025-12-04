@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
 
-export function CancelMonitoringDialog({ open, onOpenChange }) {
+export function CancelMonitoringDialog({ open, onOpenChange, onConfirm }) {
   const [selectedReason, setSelectedReason] = useState(null);
   const [otherReason, setOtherReason] = useState("");
 
@@ -48,7 +48,7 @@ export function CancelMonitoringDialog({ open, onOpenChange }) {
             </button>
           </DialogClose>
         </DialogHeader>
-        <hr  className="my-1.5 w-full h-[2px] bg-gray-200"/>
+        <hr className="my-1.5 w-full h-[2px] bg-gray-200" />
 
         {/* Main content */}
         <div className="space-y-6">
@@ -129,10 +129,18 @@ export function CancelMonitoringDialog({ open, onOpenChange }) {
           <Button
             variant="destructive"
             onClick={() => {
-              // Handle cancellation
+              if (onConfirm) {
+                onConfirm({
+                  reason: selectedReason,
+                  details: selectedReason === "Other" ? otherReason : null,
+                });
+              }
               onOpenChange(false);
             }}
             className="w-full cursor-pointer rounded-sm"
+            disabled={
+              !selectedReason || (selectedReason === "Other" && !otherReason)
+            }
           >
             Cancel Monitoring
           </Button>

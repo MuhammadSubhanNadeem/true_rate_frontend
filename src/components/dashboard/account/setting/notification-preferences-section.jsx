@@ -1,16 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useContext } from "react";
 import { Button } from "../../../../components/ui/button";
 import { Checkbox } from "../../../../components/ui/checkbox";
-import { updateProfile } from "@/api/account";
-import { loader } from "@/lib/loader";
+import { STORE } from "@/store/mainStore";
 
 export default function NotificationPreferencesSection({
   notifications,
   profile,
   onUpdate,
 }) {
+  const { apiCall } = useContext(STORE);
   const [preferences, setPreferences] = useState({
     report_ready: true,
     upload_due: true,
@@ -36,18 +36,6 @@ export default function NotificationPreferencesSection({
 
   const handleSavePreferences = async () => {
     try {
-      loader.show();
-      const tokenData = localStorage.getItem("tokens");
-      const access_token = tokenData
-        ? JSON.parse(tokenData).access_token
-        : null;
-
-      if (!access_token) {
-        loader.hide();
-        console.error("No access token found");
-        return;
-      }
-
       const payload = {
         profile: {
           first_name: profile?.first_name || "",
@@ -58,16 +46,16 @@ export default function NotificationPreferencesSection({
         notifications: preferences,
       };
 
-      await updateProfile(access_token, payload);
-      loader.hide();
-      console.log("Notification preferences saved successfully");
+      const res = await apiCall.account.updateProfile(payload);
 
-      // Notify parent to refresh data
-      if (onUpdate) {
-        onUpdate();
+      if (res) {
+        console.log("Notification preferences saved successfully");
+        // Notify parent to refresh data
+        if (onUpdate) {
+          onUpdate();
+        }
       }
     } catch (error) {
-      loader.hide();
       console.error("Error saving notification preferences:", error);
     }
   };

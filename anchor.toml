@@ -1,0 +1,10 @@
+[lcl-host]
+realm-apid = 'localhost'
+
+[org]
+apid = 'muhammadsubhannadeem'
+
+[service]
+apid = 'true_rate_frontend'
+category = 'javascript'
+cert-style = 'acme'

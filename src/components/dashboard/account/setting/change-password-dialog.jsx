@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useContext } from "react";
 import {
   Dialog,
   DialogContent,
@@ -12,11 +12,10 @@ import {
 } from "@/components/ui/dialog";
 import FormInput from "@/components/ui/form-input";
 import { Button } from "@/components/ui/button";
-import { changePassword } from "@/api/account";
-import toast from "react-hot-toast";
-import { loader } from "@/lib/loader";
+import { STORE } from "@/store/mainStore";
 
 export default function ChangePasswordDialog({ open, onOpenChange }) {
+  const { apiCall } = useContext(STORE);
   const [form, setForm] = useState({ current_password: "", new_password: "" });
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -28,55 +27,20 @@ export default function ChangePasswordDialog({ open, onOpenChange }) {
   };
 
   const handleSubmit = async () => {
-    loader.show();
     setIsSubmitting(true);
     setErrors({});
     try {
-      const tokens = JSON.parse(localStorage.getItem("tokens") || "{}");
-      const access_token = tokens?.access_token;
-      if (!access_token) {
-        toast.error("Not authenticated");
-        setIsSubmitting(false);
-        loader.hide();
-        return;
-      }
-      const res = await changePassword(
-        access_token,
+      const res = await apiCall.account.changePassword(
         form.current_password,
         form.new_password
       );
-      // success may return { status: 204 } or some other object
-      if (res && res.status === 204) {
-        toast.success("Password changed Successfully");
-        onOpenChange(false);
-        setForm({ current_password: "", new_password: "" });
-      } else if (res && res.detail) {
-        // handle structured validation errors (array) or string details
-        if (Array.isArray(res.detail)) {
-          const first = res.detail[0];
-          if (first && first.msg) {
-            setErrors({ [first.loc?.[1] || "current_password"]: first.msg });
-            toast.error(first.msg);
-          } else {
-            toast.error("Validation error");
-          }
-        } else if (typeof res.detail === "string") {
-          toast.error(res.detail);
-        } else {
-          toast.error("Failed to change password");
-        }
-      } else {
-        // fallback: if API returned empty body but no SyntaxError we may get undefined
-        toast.success("Password changed Successfully");
+
+      if (res) {
         onOpenChange(false);
         setForm({ current_password: "", new_password: "" });
       }
-      loader.hide();
     } catch (err) {
-      loader.hide();
       console.error("changePassword error:", err);
-      // if the API returned structured error, api/account.changePassword should return it; otherwise show generic
-      toast.error(err?.message || "Error changing password");
     } finally {
       setIsSubmitting(false);
     }

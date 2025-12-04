@@ -41,12 +41,8 @@ export const manageSubscription = async (action, planData = null) => {
 };
 
 // Billing APIs
-export const getBillingOverview = async (merchantId, accessToken) => {
-  if (!merchantId) {
-    throw new Error("merchant_id is required for billing overview");
-  }
-  const query = `?merchant_id=${encodeURIComponent(merchantId)}`;
-  return apiFetch(`/billing/overview${query}`, {
+export const getBillingOverview = async (accessToken) => {
+  return apiFetch(`/portal/billing/overview`, {
     headers: {
       ...MONITORING_HEADERS,
       authorization: `Bearer ${accessToken}`,
@@ -54,16 +50,10 @@ export const getBillingOverview = async (merchantId, accessToken) => {
   });
 };
 
-export const getBillingInvoices = async (merchantId, accessToken, params = {}) => {
-  if (!merchantId) {
-    throw new Error("merchant_id is required for billing invoices");
-  }
-  const searchParams = new URLSearchParams({
-    merchant_id: merchantId,
-    ...params,
-  });
+export const getBillingInvoices = async (accessToken, params = {}) => {
+  const searchParams = new URLSearchParams(params);
   const suffix = `?${searchParams.toString()}`;
-  return apiFetch(`/billing/invoices${suffix}`, {
+  return apiFetch(`/portal/billing/invoices${suffix}`, {
     headers: {
       ...MONITORING_HEADERS,
       authorization: `Bearer ${accessToken}`,
@@ -72,7 +62,7 @@ export const getBillingInvoices = async (merchantId, accessToken, params = {}) =
 };
 
 export const getBillingInvoiceById = async (access_token, invoiceId) => {
-  return apiFetch(`/billing/invoices/${invoiceId}`, {
+  return apiFetch(`/portal/billing/invoices/${invoiceId}`, {
     headers: {
       ...MONITORING_HEADERS,
       authorization: `Bearer ${access_token}`,
@@ -80,12 +70,8 @@ export const getBillingInvoiceById = async (access_token, invoiceId) => {
   });
 };
 
-export const getBillingPaymentMethods = async (merchantId, accessToken) => {
-  if (!merchantId) {
-    throw new Error("merchant_id is required for billing payment methods");
-  }
-  const query = `?merchant_id=${encodeURIComponent(merchantId)}`;
-  return apiFetch(`/billing/payment-methods${query}`, {
+export const getBillingPaymentMethods = async (accessToken) => {
+  return apiFetch(`/portal/billing/payment-methods`, {
     headers: {
       ...MONITORING_HEADERS,
       authorization: `Bearer ${accessToken}`,
@@ -93,33 +79,19 @@ export const getBillingPaymentMethods = async (merchantId, accessToken) => {
   });
 };
 
-export const addBillingPaymentMethod = async (
-  merchantId,
-  accessToken,
-  payload
-) => {
-  return apiFetch(`/billing/payment-methods`, {
+export const addBillingPaymentMethod = async (accessToken, payload) => {
+  return apiFetch(`/portal/billing/payment-methods`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       authorization: `Bearer ${accessToken}`,
     },
-    body: JSON.stringify({
-      ...(payload ?? {}),
-      merchant_id: merchantId,
-    }),
+    body: JSON.stringify(payload ?? {}),
   });
 };
 
-export const deleteBillingPaymentMethod = async (
-  merchantId,
-  accessToken,
-  methodId
-) => {
-  const query = merchantId
-    ? `?merchant_id=${encodeURIComponent(merchantId)}`
-    : "";
-  return apiFetch(`/billing/payment-methods/${methodId}${query}`, {
+export const deleteBillingPaymentMethod = async (accessToken, methodId) => {
+  return apiFetch(`/portal/billing/payment-methods/${methodId}`, {
     method: "DELETE",
     headers: {
       authorization: `Bearer ${accessToken}`,
@@ -127,16 +99,17 @@ export const deleteBillingPaymentMethod = async (
   });
 };
 
-export const setDefaultBillingPaymentMethod = async (
-  merchantId,
-  accessToken,
-  methodId
-) => {
-  const query = merchantId
-    ? `?merchant_id=${encodeURIComponent(merchantId)}`
-    : "";
-  return apiFetch(`/billing/payment-methods/${methodId}/default${query}`, {
+export const setDefaultBillingPaymentMethod = async (accessToken, methodId) => {
+  return apiFetch(`/portal/billing/payment-methods/${methodId}/default`, {
     method: "PUT",
+    headers: {
+      authorization: `Bearer ${accessToken}`,
+    },
+  });
+};
+
+export const getPortalSubscription = async (accessToken) => {
+  return apiFetch("/portal/subscription", {
     headers: {
       authorization: `Bearer ${accessToken}`,
     },
@@ -144,34 +117,39 @@ export const setDefaultBillingPaymentMethod = async (
 };
 
 export const pauseMonitoringSubscription = async (access_token) => {
-  return apiFetch("/billing/subscription/pause", {
-    method: "PUT",
+  return apiFetch("/portal/subscription/pause", {
+    method: "POST",
     headers: {
-      ...MONITORING_HEADERS,
       authorization: `Bearer ${access_token}`,
     },
   });
 };
 
 export const resumeMonitoringSubscription = async (access_token) => {
-  return apiFetch("/billing/subscription/resume", {
-    method: "PUT",
+  return apiFetch("/portal/subscription/resume", {
+    method: "POST",
     headers: {
       authorization: `Bearer ${access_token}`,
     },
   });
 };
 
-export const cancelMonitoringSubscription = async (
-  access_token,
-  payload = {}
-) => {
-  return apiFetch("/billing/subscription/cancel", {
-    method: "DELETE",
+export const cancelMonitoringSubscription = async (access_token) => {
+  return apiFetch("/portal/subscription/cancel", {
+    method: "POST",
     headers: {
-      ...MONITORING_HEADERS,
       authorization: `Bearer ${access_token}`,
     },
-    body: JSON.stringify(payload),
+  });
+};
+
+export const changeSubscriptionPlan = async (access_token, newPlan) => {
+  return apiFetch("/portal/subscription/change-plan", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      authorization: `Bearer ${access_token}`,
+    },
+    body: JSON.stringify({ new_plan: newPlan }),
   });
 };

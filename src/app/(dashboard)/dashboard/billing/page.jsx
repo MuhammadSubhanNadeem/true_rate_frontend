@@ -20,9 +20,8 @@ export default function BillingPage() {
       billingApi.fetchOverview?.(),
       billingApi.fetchPaymentMethods?.(),
       billingApi.fetchInvoices?.(),
-    ]).catch((error) =>
-      console.error("Billing initialization failed:", error)
-    );
+      billingApi.fetchSubscription?.(),
+    ]).catch((error) => console.error("Billing initialization failed:", error));
   }, [billingApi]);
 
   const overview = billingApi?.overview;
@@ -30,24 +29,7 @@ export default function BillingPage() {
   const paymentMethods = billingApi?.paymentMethods ?? [];
   const invoices = billingApi?.invoices ?? [];
 
-  const normalizeCardPayload = (card) => {
-    if (!card) return null;
-    const [rawMonth = "", rawYear = ""] = (card.expiry || "").split("/");
-    const exp_month = rawMonth.padStart(2, "0");
-    const cleanedYear =
-      rawYear.length === 2 ? `20${rawYear}` : rawYear.padStart(4, "0");
-    return {
-      card_number: card.number,
-      exp_month,
-      exp_year: cleanedYear,
-      cvc: card.cvc,
-      name: card.name,
-    };
-  };
-
-  const handleAddPaymentMethod = async (card) => {
-    const payload = normalizeCardPayload(card);
-    if (!payload) return false;
+  const handleAddPaymentMethod = async (payload) => {
     return billingApi?.addPaymentMethod?.(payload);
   };
 

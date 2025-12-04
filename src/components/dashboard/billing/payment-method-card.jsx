@@ -4,7 +4,9 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import Image from "next/image";
-import VisaCardInput from "./visaCardInputs";
+import { Elements } from "@stripe/react-stripe-js";
+import { getStripe } from "@/lib/stripe";
+import StripePaymentForm from "./stripe-payment-form";
 import {
   Dialog,
   DialogClose,
@@ -14,6 +16,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { X } from "lucide-react";
+import toast from "react-hot-toast";
 
 const CARD_ICONS = {
   visa: "/dashboard/billing/visa.svg",
@@ -30,7 +33,7 @@ const formatExpiry = (month, year) => {
 };
 
 export function PaymentMethodCard({ paymentMethods = [], onAddPaymentMethod }) {
-  const [showVisaInput, setShowVisaInput] = useState(false);
+  const [showDialog, setShowDialog] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const primaryMethod =
@@ -46,18 +49,24 @@ export function PaymentMethodCard({ paymentMethods = [], onAddPaymentMethod }) {
     primaryMethod?.exp_year
   );
 
-  const handleCardSubmit = async (card) => {
+  const handleCardSubmit = async (payload) => {
     if (typeof onAddPaymentMethod !== "function") {
-      setShowVisaInput(false);
+      setShowDialog(false);
       return true;
     }
     setIsSubmitting(true);
     try {
-      const success = await onAddPaymentMethod(card);
+      const success = await onAddPaymentMethod(payload);
       if (success !== false) {
-        setShowVisaInput(false);
+        setShowDialog(false);
+        toast.success("Payment method added successfully");
+      } else {
+        toast.error("Failed to save payment method");
       }
       return success;
+    } catch (error) {
+      console.error("Payment method submit error:", error);
+      toast.error("An error occurred");
     } finally {
       setIsSubmitting(false);
     }
@@ -96,17 +105,17 @@ export function PaymentMethodCard({ paymentMethods = [], onAddPaymentMethod }) {
           </div>
 
           <div className="flex flex-col sm:flex-row md:flex-col lg:flex-row gap-3 w-full sm:w-auto">
-            <Dialog open={showVisaInput} onOpenChange={setShowVisaInput}>
+            <Dialog open={showDialog} onOpenChange={setShowDialog}>
               <DialogTrigger asChild>
                 <Button
                   variant="outline"
-                  onClick={() => setShowVisaInput(true)}
+                  onClick={() => setShowDialog(true)}
                   className="text-gray-700 rounded-md border border-gray-300 cursor-pointer px-5 py-3 sm:px-7 sm:py-4 md:px-8 md:py-5 hover:bg-gray-200 w-full sm:w-auto"
                 >
                   {primaryMethod ? "Update Card" : "Add Card"}
                 </Button>
               </DialogTrigger>
-              <DialogContent className="[&>button.absolute.right-4.top-4]:hidden">
+              <DialogContent className="[&>button.absolute.right-4.top-4]:hidden sm:max-w-[500px]">
                 <DialogHeader>
                   <DialogTitle className="text-black mb-5">
                     {primaryMethod
@@ -122,14 +131,17 @@ export function PaymentMethodCard({ paymentMethods = [], onAddPaymentMethod }) {
                     </button>
                   </DialogClose>
                 </DialogHeader>
-                <VisaCardInput
-                  onSubmit={handleCardSubmit}
-                  isSubmitting={isSubmitting}
-                />
+
+                <Elements stripe={getStripe()}>
+                  <StripePaymentForm
+                    onSubmit={handleCardSubmit}
+                    isSubmitting={isSubmitting}
+                  />
+                </Elements>
               </DialogContent>
             </Dialog>
             <Button
-              onClick={() => setShowVisaInput(true)}
+              onClick={() => setShowDialog(true)}
               className="bg-accent font-normal hover:bg-accent/90 cursor-pointer rounded-md px-5 py-3 sm:px-7 sm:py-4 md:px-8 md:py-5 text-sm sm:text-base md:text-md w-full sm:w-auto"
             >
               Add Payment Method

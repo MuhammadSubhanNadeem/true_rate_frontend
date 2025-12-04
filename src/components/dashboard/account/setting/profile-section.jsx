@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useContext } from "react";
 import { Button } from "../../../../components/ui/button";
 import FormInput from "../../../../components/ui/form-input";
-import { updateProfile } from "@/api/account";
-import { loader } from "@/lib/loader";
+import { STORE } from "@/store/mainStore";
 import { PhoneInput } from "react-international-phone";
 import "react-international-phone/style.css";
 
 export default function ProfileSection({ profile, notifications, onUpdate }) {
+  const { apiCall } = useContext(STORE);
   const [formData, setFormData] = useState({
     first_name: "",
     last_name: "",
@@ -34,18 +34,6 @@ export default function ProfileSection({ profile, notifications, onUpdate }) {
 
   const handleUpdateProfile = async () => {
     try {
-      loader.show();
-      const tokenData = localStorage.getItem("tokens");
-      const access_token = tokenData
-        ? JSON.parse(tokenData).access_token
-        : null;
-
-      if (!access_token) {
-        loader.hide();
-        console.error("No access token found");
-        return;
-      }
-
       const payload = {
         profile: {
           first_name: formData.first_name,
@@ -61,16 +49,16 @@ export default function ProfileSection({ profile, notifications, onUpdate }) {
         },
       };
 
-      await updateProfile(access_token, payload);
-      loader.hide();
-      console.log("Profile updated successfully");
+      const res = await apiCall.account.updateProfile(payload);
 
-      // Notify parent to refresh data
-      if (onUpdate) {
-        onUpdate();
+      if (res) {
+        console.log("Profile updated successfully");
+        // Notify parent to refresh data
+        if (onUpdate) {
+          onUpdate();
+        }
       }
     } catch (error) {
-      loader.hide();
       console.error("Error updating profile:", error);
     }
   };
