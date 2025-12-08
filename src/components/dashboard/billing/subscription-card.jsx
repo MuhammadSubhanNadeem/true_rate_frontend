@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
+import { addMonths } from "date-fns";
 
 const formatDate = (value) => {
   if (!value) return "N/A";
@@ -26,16 +27,51 @@ export function SubscriptionCard({ subscription }) {
   };
 
   const status = subscription?.status || "inactive";
-  const planName = subscription?.plan?.name || "No Plan";
-  const nextBilling = subscription?.next_billing_at; // Assuming this field might exist or we use activated_at as placeholder if needed, but usually subscription object has current_period_end or similar. The user response example didn't show next_billing, but let's use what we have or N/A.
-  // The user example response:
-  // { "subscription_id": null, "status": "inactive", "plan": null, "data_source": null, "dashboard_url": null, "activated_at": null, "paused_at": null, "cancelled_at": null, "contact_name": null, "contact_email": null }
-  // It doesn't have next_billing_at. I will use "N/A" for now or check if there's another field.
-  // Actually, let's just display "N/A" if not present.
+  const rawPlanName = subscription?.plan?.name || subscription?.plan || "";
 
-  const isActive = status.toLowerCase() === "active";
-  const statusColor = isActive ? "bg-emerald-500" : "bg-gray-400";
-  const statusText = isActive ? "text-emerald-500" : "text-gray-500";
+  // Format Plan Name: Monitoring (PascalCase)
+  const formattedPlanName = rawPlanName
+    ? rawPlanName.charAt(0).toUpperCase() + rawPlanName.slice(1).toLowerCase()
+    : "Active";
+
+  const displayPlanName = rawPlanName
+    ? `Monitoring (${formattedPlanName})`
+    : "Monitoring (Inactive)";
+
+  // Status Logic
+  let statusColor = "bg-gray-400";
+  let statusTextClass = "text-gray-500";
+
+  switch (status.toLowerCase()) {
+    case "active":
+      statusColor = "bg-emerald-500";
+      statusTextClass = "text-emerald-500";
+      break;
+    case "paused":
+      statusColor = "bg-yellow-500";
+      statusTextClass = "text-yellow-500";
+      break;
+    case "cancelled":
+    case "canceled":
+      statusColor = "bg-red-500";
+      statusTextClass = "text-red-500";
+      break;
+    default:
+      statusColor = "bg-gray-400";
+      statusTextClass = "text-gray-500";
+      break;
+  }
+
+  // Next Billing Logic: activated_at + 1 month
+  const activatedAt = subscription?.activated_at;
+  let nextBillingDate = null;
+  if (activatedAt) {
+    const activationDate = new Date(activatedAt);
+    if (!isNaN(activationDate.getTime())) {
+      nextBillingDate = addMonths(activationDate, 1);
+    }
+  }
+  const nextBilling = nextBillingDate || subscription?.next_billing_at || null;
 
   return (
     <Card className="border border-gray-200 bg-white p-6 sm:p-8">
@@ -50,7 +86,9 @@ export function SubscriptionCard({ subscription }) {
         <div className="flex flex-wrap md:flex-nowrap items-center  gap-6 lg:gap-10">
           <div className="flex flex-col min-w-[120px]">
             <p className="text-sm text-gray-700">Subscription</p>
-            <p className="text-base font-semibold text-black">{planName}</p>
+            <p className="text-base font-semibold text-black">
+              {displayPlanName}
+            </p>
           </div>
 
           <div className="flex flex-col min-w-[100px]">
@@ -59,7 +97,7 @@ export function SubscriptionCard({ subscription }) {
               <span
                 className={`inline-block h-2 w-2 rounded-full ${statusColor}`}
               ></span>
-              <span className={`${statusText} font-medium capitalize`}>
+              <span className={`${statusTextClass} font-medium capitalize`}>
                 {status}
               </span>
             </span>

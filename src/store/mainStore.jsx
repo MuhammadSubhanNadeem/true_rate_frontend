@@ -44,6 +44,7 @@ import {
   resumeMonitoringSubscription,
   cancelMonitoringSubscription,
   changeSubscriptionPlan,
+  createPortalSubscription,
 } from "@/api/billing";
 import { loader } from "@/lib/loader";
 import { usePathname, useRouter } from "next/navigation";
@@ -1810,6 +1811,76 @@ export function MainStore({ children }) {
         console.error("changePlan error:", err);
         toast.error(detail || "Failed to change plan");
         return false;
+      }
+    },
+    createSubscription: async (payload, shouldRetry = true) => {
+      try {
+        const tokens = getTokens();
+        // default payload if none provided
+        const finalPayload = payload || {
+          plan: "growth",
+          data_source: "stripe",
+        };
+        if (!tokens?.access_token) return null;
+
+        const res = await createPortalSubscription(
+          tokens.access_token,
+          finalPayload
+        );
+        if (res?.detail === "Invalid authentication token") {
+          if (shouldRetry) {
+            const refreshed = await refreshTokenHandler(
+              router,
+              setUser,
+              setIsLoading
+            );
+            return refreshed
+              ? billing.createSubscription(payload, false)
+              : null;
+          }
+          return null;
+        }
+
+        // Check for error response
+        if (
+          res?.detail ||
+          (res?.status && res.status >= 400 && res.status !== 201)
+        ) {
+          toast.error(res.detail || "Failed to create subscription");
+          return null;
+        }
+
+        // On success (201), update store with new subscription data
+        // API returns the subscription object
+        setApiCall((prev) => ({
+          ...prev,
+          billing: {
+            ...prev.billing,
+            subscription: res,
+          },
+        }));
+
+        toast.success("Subscription created successfully");
+        return res;
+      } catch (err) {
+        const detail =
+          err?.detail ||
+          err?.response?.data?.detail ||
+          err?.data?.detail ||
+          err?.message;
+
+        if (shouldRetry && detail === "Invalid authentication token") {
+          const refreshed = await refreshTokenHandler(
+            router,
+            setUser,
+            setIsLoading
+          );
+          return refreshed ? billing.createSubscription(payload, false) : null;
+        }
+
+        console.error("createSubscription error:", err);
+        toast.error(detail || "Failed to create subscription");
+        return null;
       }
     },
   };

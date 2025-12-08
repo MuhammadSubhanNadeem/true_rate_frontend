@@ -1,10 +1,15 @@
 import toast from "react-hot-toast";
+import { loader } from "@/lib/loader";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const API_PREFIX = "/api/v1";
 
 // Helper function for API calls with automatic error toast
 export const apiFetch = async (endpoint, options = {}) => {
+  if (!options.suppressLoader) {
+    loader.show();
+  }
+
   const isFormData = options.body instanceof FormData;
   const config = {
     ...options,
@@ -126,6 +131,10 @@ export const apiFetch = async (endpoint, options = {}) => {
       // toast.error(`An unexpected error occurred: ${error.message}`);
     }
     // throw error;
+  } finally {
+    if (!options.suppressLoader) {
+      loader.hide();
+    }
   }
 };
 

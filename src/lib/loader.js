@@ -1,11 +1,18 @@
 let listeners = [];
+let requestCount = 0;
 
 export const loader = {
   show() {
-    listeners.forEach((cb) => cb(true));
+    requestCount++;
+    if (requestCount === 1) {
+      listeners.forEach((cb) => cb(true));
+    }
   },
   hide() {
-    listeners.forEach((cb) => cb(false));
+    requestCount = Math.max(0, requestCount - 1);
+    if (requestCount === 0) {
+      listeners.forEach((cb) => cb(false));
+    }
   },
   // Loader component will subscribe like toast does internally
   subscribe(cb) {

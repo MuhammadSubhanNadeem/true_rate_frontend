@@ -153,3 +153,23 @@ export const changeSubscriptionPlan = async (access_token, newPlan) => {
     body: JSON.stringify({ new_plan: newPlan }),
   });
 };
+
+export const createPortalSubscription = async (accessToken, payload) => {
+  return apiFetch("/portal/subscription", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify(payload),
+  });
+};
+
+export const getPortalPlans = async (accessToken) => {
+  return apiFetch("/portal/plans", {
+    method: "GET",
+    headers: {
+      authorization: `Bearer ${accessToken}`,
+    },
+  });
+};

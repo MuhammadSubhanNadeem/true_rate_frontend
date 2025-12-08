@@ -4,7 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Mail, Printer, Download } from "lucide-react";
 import Image from "next/image";
 
-export default function InvoicePage() {
+export default function InvoicePage({ params }) {
+  const { invoice_id } = params;
+
   return (
     <main className="min-h-screen bg-gray-100 p-4 md:p-6 lg:p-8 w-full">
       <div className="max-w-4xl mx-auto">
@@ -129,18 +131,33 @@ export default function InvoicePage() {
             variant="outline"
             className="text-gray-700 rounded-sm border border-gray-300 cursor-pointer px-5 py-3 sm:px-6 sm:py-4 hover:bg-gray-200 w-full sm:w-auto"
           >
-            <Image src="/dashboard/billing/invoice_download/mail.svg" alt="Download PDF" width={15} height={15} />
+            <Image
+              src="/dashboard/billing/invoice_download/mail.svg"
+              alt="Download PDF"
+              width={15}
+              height={15}
+            />
             Email
           </Button>
           <Button
             variant="outline"
             className="text-gray-700 rounded-sm border border-gray-300 cursor-pointer px-5 py-3 sm:px-6 sm:py-4 hover:bg-gray-200 w-full sm:w-auto"
           >
-            <Image src="/dashboard/billing/invoice_download/print.svg" alt="Download PDF" width={15} height={15} />
+            <Image
+              src="/dashboard/billing/invoice_download/print.svg"
+              alt="Download PDF"
+              width={15}
+              height={15}
+            />
             Print
           </Button>
           <Button className="flex items-center justify-center gap-2 rounded-sm bg-accent hover:bg-accent/90 cursor-pointer text-white">
-            <Image src="/dashboard/billing/invoice_download/download.svg" alt="Download PDF" width={14} height={14} />
+            <Image
+              src="/dashboard/billing/invoice_download/download.svg"
+              alt="Download PDF"
+              width={14}
+              height={14}
+            />
             Download PDF
           </Button>
         </div>
