@@ -45,6 +45,7 @@ import {
   cancelMonitoringSubscription,
   changeSubscriptionPlan,
   createPortalSubscription,
+  getPortalPlans,
 } from "@/api/billing";
 import { loader } from "@/lib/loader";
 import { usePathname, useRouter } from "next/navigation";
@@ -1456,7 +1457,8 @@ export function MainStore({ children }) {
           return null;
         }
 
-        const methods = res?.payment_methods ?? res?.data ?? res ?? [];
+        const methods =
+          res?.items ?? res?.payment_methods ?? res?.data ?? res ?? [];
         setApiCall((prev) => ({
           ...prev,
           billing: {
@@ -1482,6 +1484,38 @@ export function MainStore({ children }) {
         }
 
         console.error("fetchPaymentMethods error:", err);
+        return null;
+      }
+    },
+    fetchPlans: async (shouldRetry = true) => {
+      try {
+        const tokens = getTokens();
+        if (!tokens?.access_token) return null;
+
+        const res = await getPortalPlans(tokens.access_token);
+        if (res?.detail === "Invalid authentication token") {
+          if (shouldRetry) {
+            const refreshed = await refreshTokenHandler(
+              router,
+              setUser,
+              setIsLoading
+            );
+            return refreshed ? billing.fetchPlans(false) : null;
+          }
+          return null;
+        }
+
+        const plans = res?.plans ?? res?.data ?? res ?? [];
+        setApiCall((prev) => ({
+          ...prev,
+          billing: {
+            ...prev.billing,
+            plans: Array.isArray(plans) ? plans : [],
+          },
+        }));
+        return plans;
+      } catch (err) {
+        console.error("fetchPlans error:", err);
         return null;
       }
     },

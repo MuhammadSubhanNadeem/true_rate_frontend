@@ -154,7 +154,7 @@ export function UploadMethods() {
 
         // NAVIGATION: Redirect to monitoring dashboard
         setTimeout(() => {
-          router.push("/dashboard/monitoring");
+          router.push("/dashboard/reports");
         }, 1500);
       },
       onError: (error) => {

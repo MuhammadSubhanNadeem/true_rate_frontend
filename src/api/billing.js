@@ -100,11 +100,13 @@ export const deleteBillingPaymentMethod = async (accessToken, methodId) => {
 };
 
 export const setDefaultBillingPaymentMethod = async (accessToken, methodId) => {
-  return apiFetch(`/portal/billing/payment-methods/${methodId}/default`, {
+  return apiFetch(`/portal/billing/payment-methods/${methodId}`, {
     method: "PUT",
     headers: {
+      "Content-Type": "application/json",
       authorization: `Bearer ${accessToken}`,
     },
+    body: JSON.stringify({ make_default: true }),
   });
 };
 

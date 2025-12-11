@@ -15,11 +15,11 @@ const formatDate = (value) => {
   });
 };
 
-export function SubscriptionCard({ subscription }) {
+export function SubscriptionCard({ subscription, isPlanSubscribed }) {
   const router = useRouter();
 
   const handleManageClick = () => {
-    if (!subscription?.subscription_id) {
+    if (!isPlanSubscribed) {
       toast.error("No Subscription Found");
       return;
     }

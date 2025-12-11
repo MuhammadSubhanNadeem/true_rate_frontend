@@ -49,7 +49,9 @@ export default function BillingPage() {
   }, [billingApi]);
 
   const overview = billingApi?.overview;
-  const subscription = billingApi?.subscription ?? overview?.subscription;
+  const rawSubscription = billingApi?.subscription ?? overview?.subscription;
+  const subscription =
+    rawSubscription?.status === "cancel_requested" ? null : rawSubscription;
   const paymentMethods = billingApi?.paymentMethods ?? [];
   const invoices = billingApi?.invoices ?? [];
 
@@ -86,7 +88,10 @@ export default function BillingPage() {
           onAddPaymentMethod={handleAddPaymentMethod}
         />
         <BillingHistoryCard invoices={invoices} />
-        <SubscriptionCard subscription={subscription} />
+        <SubscriptionCard
+          subscription={subscription}
+          isPlanSubscribed={rawSubscription?.subscription_id ? true : false}
+        />
       </div>
     </div>
   );
