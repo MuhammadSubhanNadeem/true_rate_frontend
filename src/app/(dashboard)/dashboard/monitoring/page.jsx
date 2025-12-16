@@ -268,14 +268,23 @@ const formatDueText = (value) => {
   if (Number.isNaN(date.getTime())) return null;
   return `Due: ${dueFormatter.format(date)}`;
 };
+function getMonthName(dateStr) {
+  const date = new Date(dateStr);
+  let extractedMonth = date.toLocaleDateString('en-US', { 
+    month: 'long', // Use 'short' if you want "Nov", 'long' for "November"
+    timeZone: 'UTC' // Prevents date shifting to previous day
+  });
+  return extractedMonth == "Invalid Date" ? "" : extractedMonth;
+}
+
 const toNextUpload = (report) => {
-  const upcoming = report?.next_upload ?? null;
+  const upcoming = report?.window ?? null;
   if (!upcoming) return undefined;
 
   return {
-    dueText: upcoming.due_text ?? null,
+    dueText: formatDueText(upcoming.end_date) ?? null,
     description: upcoming.description ?? null,
-    ctaLabel: upcoming.action_label ?? "Upload Data",
+    ctaLabel: `Upload ${getMonthName(upcoming.start_date)} Data` ?? "Upload Data",
     href: upcoming.action_url ?? null,
   };
 };

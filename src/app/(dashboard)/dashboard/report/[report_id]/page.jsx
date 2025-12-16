@@ -136,7 +136,7 @@ export default function ViewReport() {
     severity: f.severity
   }));
 
-  const complianceData = report.full_payload_json?.compliance;
+  const complianceData = report.summary_metrics?.level3_guardrails?.cedp_eligibility;
 
   const baselineData = {
     effectiveRate: report.summary_metrics?.effective_rate_bps,
@@ -144,6 +144,7 @@ export default function ViewReport() {
     breakdown: report.summary_metrics?.by_card_type || report.summary_metrics?.breakdown,
     calculationPeriod: report.period_label
   };
+  const monitoringOfferData = report.monitoring_offer ?? {};
 
   const downloadsData = {
     fullPdf: report.exports?.full_pdf,
@@ -163,7 +164,7 @@ export default function ViewReport() {
         <div className="lg:col-span-1 space-y-6">
           <ComplianceSummary data={complianceData} />
           <BaselineMetrics data={baselineData} />
-          <MonitoringOffer />
+          <MonitoringOffer data={monitoringOfferData} />
           <DownloadsActions data={downloadsData} onDownload={handleDownload} />
         </div>
       </div>

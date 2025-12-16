@@ -1,8 +1,25 @@
 import { Card } from "@/components/ui/card";
+function formatDateTimeUTC(dateStr) {
+  const date = new Date(dateStr);
+  
+  // Array to map month numbers to names
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+  // Extract parts using UTC methods to prevent timezone shifting
+  const month = months[date.getUTCMonth()];
+  const day = date.getUTCDate();
+  const year = date.getUTCFullYear();
+  const hours = date.getUTCHours(); // 0-23
+  
+  // Pad minutes with a leading '0' if less than 10 (e.g., 5 becomes "05")
+  const minutes = date.getUTCMinutes().toString().padStart(2, '0');
+
+  return `${month} ${day}, ${year}, ${hours}:${minutes} UTC`;
+}
 export function ComplianceSummary({ data }) {
-  const { passed, missing_fields, observed_at } = data || {};
-  const isPass = passed === true;
+  const { pass, missing, observed_at } = data || {};
+  const isPass = pass === true;
+  let formatedObservedDate = formatDateTimeUTC(observed_at);
 
   return (
     <Card className="bg-gray-100 p-4 md:p-6 border-none">
@@ -24,12 +41,12 @@ export function ComplianceSummary({ data }) {
           )}
         </div>
 
-        {!isPass && missing_fields && missing_fields.length > 0 && (
-          <div className="flex items-center justify-between gap-2">
+        {!isPass && missing && missing.length > 0 && (
+          <div className="flex flex-col items-start justify-between gap-2">
             <span className="text-black">Missing:</span>
-            <span className="w-full text-sm flex items-center justify-end gap-2 flex-wrap">
-              {missing_fields.map((field, idx) => (
-                <p key={idx} className="text-gray-800 bg-gray-300 px-4 py-1 rounded-full font-medium">
+            <span className="w-full text-sm flex items-center justify-start gap-1 flex-wrap">
+              {missing.map((field, idx) => (
+                <p key={idx} className="text-gray-800 bg-gray-300 px-3 py-1 rounded-full text-xs xl:text-md">
                   {field}
                 </p>
               ))}
@@ -39,7 +56,7 @@ export function ComplianceSummary({ data }) {
 
         {observed_at && (
           <p className="text-xs text-gray-700 pt-2">
-            Observed at: {new Date(observed_at).toLocaleString()}
+            Observed at: {formatedObservedDate || "--"}
           </p>
         )}
       </div>
