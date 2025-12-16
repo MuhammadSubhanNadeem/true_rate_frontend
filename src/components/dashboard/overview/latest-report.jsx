@@ -1,6 +1,26 @@
 import { Button } from "@/components/ui/button";
 
-export function LatestReport() {
+export function LatestReport({ report, isLoading }) {
+
+  // Date Logic
+  const monthLabel = report?.month_label
+    ? report.month_label
+    : report?.created_at
+      ? new Date(report.created_at).toLocaleDateString("en-US", { month: "long", year: "numeric" })
+      : "--";
+
+  // Score Logic - Use score from list item (already merged in page.jsx)
+  const score = report?.score ?? 0;
+
+  // Savings Logic - Use summary_metrics from full report
+  const estSavingsVal = report?.summary_metrics?.estimated_annual_savings_usd;
+  const estSavings = estSavingsVal != null
+    ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(estSavingsVal)
+    : "$0";
+
+  // Verified Savings Logic - Static 0 for now as per user request
+  const verifiedSavings = "$0";
+
   return (
     <div className="w-full bg-card rounded-lg p-6 border border-border h-fit">
       {/* Header */}
@@ -8,7 +28,7 @@ export function LatestReport() {
         <h2 className="text-lg sm:text-xl font-bold text-black">
           Latest Report
         </h2>
-        <span className="text-xs sm:text-sm text-gray-700">October 2025</span>
+        <span className="text-xs sm:text-sm text-gray-700">{monthLabel}</span>
       </div>
 
       {/* Responsive Wrapper */}
@@ -22,9 +42,12 @@ export function LatestReport() {
             </p>
             <p className="text-lg sm:text-xl font-bold text-black flex items-center gap-4">
               <span className="relative w-20 h-2 rounded-2xl bg-accent/20 inline-block overflow-hidden">
-                <span className="absolute left-0 bg-accent w-10/12 h-full rounded-2xl"></span>
+                <span
+                  className="absolute left-0 bg-accent h-full rounded-2xl"
+                  style={{ width: `${Math.min(score, 100)}%` }}
+                ></span>
               </span>
-              <span>86/100</span>
+              <span>{score}/100</span>
             </p>
           </div>
 
@@ -33,9 +56,13 @@ export function LatestReport() {
             <p className="text-gray-700 text-sm sm:text-base">
               Estimated Annual Savings
             </p>
-            <p className="text-lg sm:text-xl font-bold text-black">
-              $554k - $870K
-            </p>
+            {isLoading ? (
+              <div className="h-7 w-24 bg-gray-200 rounded animate-pulse"></div>
+            ) : (
+              <p className="text-lg sm:text-xl font-bold text-black">
+                {estSavings}
+              </p>
+            )}
           </div>
 
           {/* Monthly Verified Savings */}
@@ -43,7 +70,7 @@ export function LatestReport() {
             <p className="text-gray-700 text-sm sm:text-base">
               Monthly Verified Savings
             </p>
-            <p className="text-lg sm:text-xl font-bold text-accent">$46,200</p>
+            <p className="text-lg sm:text-xl font-bold text-accent">{verifiedSavings}</p>
           </div>
 
           {/* Buttons */}
@@ -71,7 +98,7 @@ export function LatestReport() {
             </span>
           </div>
 
-          {/* Items */}
+          {/* Items - Static as requested */}
           <div className="space-y-2.5">
             <div className="py-2 px-4 bg-gray-100 flex items-center justify-between rounded-md">
               <p className="flex gap-3 items-center text-sm text-gray-700">

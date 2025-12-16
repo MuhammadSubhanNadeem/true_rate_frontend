@@ -25,6 +25,15 @@ export const getReports = async (accessToken, filters = {}) => {
   });
 };
 
+// Get portal report details
+export const getPortalReport = async (reportId, accessToken) => {
+  return apiFetch(`/portal/reports/${reportId}`, {
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+};
+
 // Get full report
 export const getReportFull = async (reportId, XIOGuardToken = "") => {
   return apiFetch(`/reports/${reportId}/full`, {
@@ -61,30 +70,30 @@ export const purchaseReport = async (purchaseData, XIOGuardToken = "") => {
 };
 
 // Export report PDF
-export const exportReportPdf = async (reportId, XIOGuardToken) => {
-  return apiFetch(`/reports/${reportId}/export.pdf`, {
+export const exportReportPdf = async (reportId, accessToken) => {
+  return apiFetch(`/portal/reports/${reportId}/export.pdf`, {
     headers: {
-      "X-IOGuard-Token": XIOGuardToken,
+      Authorization: `Bearer ${accessToken}`,
     },
     responseType: "blob",
   });
 };
 
 // Export report CSV
-export const exportReportCsv = async (reportId, XIOGuardToken) => {
-  return apiFetch(`/reports/${reportId}/export.csv`, {
+export const exportReportCsv = async (reportId, accessToken) => {
+  return apiFetch(`/portal/reports/${reportId}/export.csv`, {
     headers: {
-      "X-IOGuard-Token": XIOGuardToken,
+      Authorization: `Bearer ${accessToken}`,
     },
     responseType: "blob",
   });
 };
 
 // Export flagged CSV
-export const exportFlaggedCsv = async (reportId, XIOGuardToken) => {
-  return apiFetch(`/reports/${reportId}/export_flagged.csv`, {
+export const exportFlaggedCsv = async (reportId, accessToken) => {
+  return apiFetch(`/portal/reports/${reportId}/export_flagged.csv`, {
     headers: {
-      "X-IOGuard-Token": XIOGuardToken,
+      Authorization: `Bearer ${accessToken}`,
     },
     responseType: "blob",
   });

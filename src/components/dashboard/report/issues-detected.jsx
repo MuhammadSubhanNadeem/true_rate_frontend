@@ -36,7 +36,7 @@ export function IssuesDetected({ issues }) {
                 Annual Impact
               </th>
               <th className="text-left py-3 px-2 md:px-4 text-gray-700 font-semibold">
-                N/s
+                BPS
               </th>
               <th className="text-left py-3 px-2 md:px-4 text-gray-700 font-semibold">
                 Severity
@@ -64,16 +64,15 @@ export function IssuesDetected({ issues }) {
                 <td className="py-3 px-2 md:px-4 text-black">
                   {issue.annualImpact}
                 </td>
-                <td className="py-3 px-2 md:px-4 text-black">{issue.ns}</td>
+                <td className="py-3 px-2 md:px-4 text-black">{issue.bps}</td>
                 <td className="py-3 px-2 md:px-4">
                   <span
-                    className={`font-semibold px-3 py-1 rounded-2xl ${
-                      issue.severity === "High"
+                    className={`font-semibold px-3 py-1 rounded-2xl ${issue.severity === "High"
                         ? "text-red-600 bg-red-600/20"
                         : issue.severity === "Medium"
-                        ? "text-yellow-600 bg-yellow-600/20"
-                        : "text-green-600 bg-green-600/20"
-                    }`}
+                          ? "text-yellow-600 bg-yellow-600/20"
+                          : "text-green-600 bg-green-600/20"
+                      }`}
                   >
                     {issue.severity}
                   </span>

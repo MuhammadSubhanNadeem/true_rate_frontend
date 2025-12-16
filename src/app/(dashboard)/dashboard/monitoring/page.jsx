@@ -6,7 +6,7 @@ import HeaderSection from "@/components/dashboard/monitoring/header-section";
 import MetricsGrid from "@/components/dashboard/monitoring/metrics-grid";
 import ReportSection from "@/components/dashboard/monitoring/report-section";
 import SavingsCategory from "@/components/dashboard/monitoring/savings-category";
-import TrendChart from "@/components/dashboard/monitoring/trend-chart";
+
 import UploadSection from "@/components/dashboard/monitoring/upload-section";
 import { useStore } from "@/hooks/useStore";
 import toast from "react-hot-toast";
@@ -147,80 +147,102 @@ const toPercentChangeBadge = (value) => {
 const toMetrics = (report) => {
   if (!report) return undefined;
 
-  const summary = report.summary ?? {};
-  const comparison = report.comparison_to_previous ?? {};
+  const kpis = report.kpis || {};
+  const compliance = report.compliance || {};
   const metrics = [];
 
-  if (summary.total_volume_usd != null) {
-    metrics.push({
-      label: "Total Volume",
-      value: toCurrency(summary.total_volume_usd),
-      badge: toPercentChangeBadge(comparison.volume_change_pct),
-      isLoss: comparison.volume_change_pct != null ? comparison.volume_change_pct < 0 : false,
-    });
+  // 1. Previous Rate
+  console.log("kpis.baseline_rate_bps:", kpis.baseline_rate_bps);
+  metrics.push({
+    label: "Previous Rate",
+    value:
+      kpis.baseline_rate_bps != null
+        ? `${(kpis.baseline_rate_bps / 100).toFixed(2)}%`
+        : "-",
+  });
+
+  // 2. Current Rate
+  // Improvement delta (↓22bps) = kpis.realized_savings_bps
+  const savingsBps = kpis.realized_savings_bps;
+  let rateBadge = null;
+  let rateIsLoss = false;
+
+  if (savingsBps != null) {
+    // If savings > 0, rate went down, so arrow down.
+    // Usually "savings" means good.
+    // Design: "↓22bps". If savings is positive, it means rate reduced?
+    // "Realized Savings BPS" - likely positive number means savings.
+    // If rate dropped from 2.14 to 1.92, drop is 22bps. Savings = 22bps.
+    // So if savingsBps > 0, show ↓ and it's good (not loss).
+    rateBadge = `↓${savingsBps}bps`;
+    rateIsLoss = false; // Green
   }
 
-  if (summary.potential_savings_usd != null) {
-    metrics.push({
-      label: "Potential Savings",
-      value: toCurrency(summary.potential_savings_usd),
-      badge: toPercentChangeBadge(comparison.savings_change_pct),
-      isLoss: comparison.savings_change_pct != null ? comparison.savings_change_pct < 0 : false,
-    });
+  metrics.push({
+    label: "Current Rate",
+    value:
+      kpis.processing_rate_bps != null
+        ? `${(kpis.processing_rate_bps / 100).toFixed(2)}%`
+        : "-",
+    badge: rateBadge,
+    isLoss: rateIsLoss,
+  });
+
+  // 3. Verified Savings
+  metrics.push({
+    label: "Verified Savings",
+    value:
+      kpis.realized_savings_usd != null
+        ? toCurrency(kpis.realized_savings_usd)
+        : "-",
+  });
+
+  // 4. Performance Score
+  // Score delta
+  const currentScore = compliance.health_score;
+  const prevScore = compliance.previous_health_score;
+  let scoreBadge = null;
+  let scoreIsLoss = false;
+
+  if (currentScore != null && prevScore != null) {
+    const delta = currentScore - prevScore;
+    if (delta > 0) {
+      scoreBadge = `↑${delta}`;
+      scoreIsLoss = false; // Green
+    } else if (delta < 0) {
+      scoreBadge = `↓${Math.abs(delta)}`;
+      scoreIsLoss = true; // Red
+    } else {
+      scoreBadge = "0";
+    }
   }
 
-  if (summary.flagged_transactions != null) {
-    metrics.push({
-      label: "Flagged Transactions",
-      value: summary.flagged_transactions.toLocaleString(),
-    });
-  }
+  metrics.push({
+    label: "Performance Score",
+    value: currentScore != null ? `${currentScore}` : "-",
+    badge: scoreBadge,
+    isLoss: scoreIsLoss,
+  });
 
-  if (summary.optimization_score != null) {
-    metrics.push({
-      label: "Optimization Score",
-      value: `${summary.optimization_score}`,
-    });
-  }
-
-  return metrics.length ? metrics : undefined;
+  return metrics;
 };
-const toCategories = (report) => {
-  if (!report?.issues_by_category) return undefined;
 
-  return Object.entries(report.issues_by_category).map(([key, count]) => {
-    const slug = key.toLowerCase().replace(/\s+/g, "_");
+const toCategories = (report) => {
+  if (!report?.by_category) return undefined;
+
+  return report.by_category.map((cat) => {
+    // Each item has: label, savings_usd, bps, trend_pct
+    // Map to { name, amount, icon, width, height } for SavingsCategory component
+    // Need to check what SavingsCategory uses. Assuming it uses name/amount/icon.
+    const slug = (cat.label || "default").toLowerCase().replace(/\s+/g, "_");
     return {
-      name: key.replace(/_/g, " "),
-      amount: `${count.toLocaleString()} issues`,
+      name: cat.label || "Unknown",
+      amount: toCurrency(cat.savings_usd),
       icon: CATEGORY_ICON_MAP[slug] || CATEGORY_ICON_MAP.default,
       width: 15,
       height: 15,
     };
   });
-};
-
-const toTrend = (report) => {
-  const volumes = report?.trends?.daily_volumes ?? [];
-  const flagged = report?.trends?.flagged_by_day ?? [];
-  if (!volumes.length && !flagged.length) return undefined;
-
-  const flaggedMap = new Map(
-    flagged.map((item) => [item.date ?? item.day, item.count ?? item.value ?? 0])
-  );
-
-  const data = volumes.map((item) => {
-    const dateKey = item.date ?? item.day;
-    const volume = item.amount ?? item.value ?? 0;
-    const flaggedCount = flaggedMap.get(dateKey) ?? 0;
-    return {
-      month: dateKey ? dayFormatter.format(new Date(dateKey)) : "",
-      baseRate: Number((volume / 1000).toFixed(2)),
-      currentRate: Number(flaggedCount.toFixed(2)),
-    };
-  });
-
-  return data.length ? data : undefined;
 };
 
 const toSummary = (report, fallbackLabel) => {
@@ -333,7 +355,6 @@ export default function MonitoringDashboard() {
     () => toCategories(monitoringReport),
     [monitoringReport]
   );
-  const trend = useMemo(() => toTrend(monitoringReport), [monitoringReport]);
   const summary = useMemo(
     () => toSummary(monitoringReport, selectedMonth),
     [monitoringReport, selectedMonth]
@@ -372,7 +393,6 @@ export default function MonitoringDashboard() {
         )}
         <MetricsGrid metrics={metrics} isLoading={isMonitoringLoading} />
         <SavingsCategory categories={categories} />
-        <TrendChart data={trend} />
         <ReportSection
           title={summary?.title}
           description={summary?.description}

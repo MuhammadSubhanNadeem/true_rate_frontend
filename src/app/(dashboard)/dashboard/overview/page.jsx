@@ -1,6 +1,6 @@
 "use client";
 import { getMetrics } from "@/api/metrics";
-import { getReports } from "@/api/report";
+import { getReports, getPortalReport } from "@/api/report";
 import { LatestReport } from "@/components/dashboard/overview/latest-report";
 import { MetricCard } from "@/components/dashboard/overview/metric-card";
 import { NextUpload } from "@/components/dashboard/overview/next-upload";
@@ -29,8 +29,22 @@ export default function OverviewPage() {
         setError(null);
         loader.show();
 
-        // TODO: Replace with actual token from auth
         const XIOGuardToken = "dev-token";
+
+        // Get access token from localStorage
+        let accessToken = null;
+        try {
+          const tokenData = localStorage.getItem("tokens");
+          if (tokenData) {
+            const parsed = JSON.parse(tokenData);
+            accessToken = parsed.access_token;
+          }
+        } catch (e) {
+          console.error("Error parsing tokens", e);
+        }
+
+        console.log("🔑 Access Token:", accessToken ? "Available" : "Missing");
+        console.log("🏪 Merchant ID:", user.merchant_id);
 
         // Fetch metrics and recent reports in parallel
         const [metricsData, reportsData] = await Promise.all([
@@ -39,23 +53,77 @@ export default function OverviewPage() {
             merchantId: user.merchant_id,
             includeDeltas: true,
           }),
-          getReports(XIOGuardToken, {
+          getReports(accessToken, {
             merchantId: user.merchant_id,
             limit: 1,
             type: "full",
           }),
         ]);
 
-        console.log("Fetched metrics:", metricsData);
-        console.log("Fetched reports:", reportsData);
+        console.log("📊 Reports Response:", reportsData);
 
-        // Update global state
+        // Get full details for the latest report if available
+        let latestReportMerged = null;
+        const reportsList = reportsData?.items || [];
+
+        console.log("📋 Reports List Length:", reportsList.length);
+        console.log("📋 First Report:", reportsList[0]);
+
+        if (reportsList.length > 0) {
+          const listItem = reportsList[0];
+          const latestId = listItem.report_id || listItem.id;
+
+          console.log("🔍 Fetching full report for ID:", latestId);
+
+          // Set initial state with loading flag
+          setApiCall((prev) => ({
+            ...prev,
+            monitoring: {
+              ...prev.monitoring,
+              metrics: metricsData,
+              recentReports: reportsList,
+              latestReport: listItem,
+              fullReportLoading: true,
+            },
+          }));
+
+          try {
+            const detailRes = await getPortalReport(latestId, accessToken);
+            const fullReport = detailRes?.data || detailRes;
+
+            console.log("✅ Full Report Response:", fullReport);
+
+            // Merge: Use score from list item, summary_metrics from full report
+            latestReportMerged = {
+              ...fullReport,
+              score: listItem.score,
+              created_at: listItem.created_at || fullReport.created_at,
+              month_label: listItem.month_label || fullReport.month_label,
+            };
+
+            console.log("🔀 Merged Report:", latestReportMerged);
+          } catch (err) {
+            console.error("❌ Failed to fetch full report details:", err);
+            latestReportMerged = listItem;
+            console.log("⚠️ Using list item as fallback:", latestReportMerged);
+          }
+        } else {
+          console.log("⚠️ No reports found in list");
+        }
+
+        console.log("📊 Final Metrics:", metricsData);
+        console.log("📋 Final Reports List:", reportsList);
+        console.log("📄 Final Latest Report:", latestReportMerged);
+
+        // Update global state with final merged data
         setApiCall((prev) => ({
           ...prev,
           monitoring: {
             ...prev.monitoring,
             metrics: metricsData,
-            recentReports: reportsData?.data?.reports || [],
+            recentReports: reportsList,
+            latestReport: latestReportMerged,
+            fullReportLoading: false,
           },
         }));
       } catch (error) {
@@ -124,6 +192,8 @@ export default function OverviewPage() {
 
   const metrics = apiCall?.monitoring?.metrics?.data?.metrics || {};
   const recentReports = apiCall?.monitoring?.recentReports || [];
+  const latestReport = apiCall?.monitoring?.latestReport || null;
+  const fullReportLoading = apiCall?.monitoring?.fullReportLoading || false;
 
   return (
     <main className="min-h-screen bg-gray-100 p-4 md:p-6 lg:p-8 w-full">
@@ -150,9 +220,8 @@ export default function OverviewPage() {
             }
             trend={
               metrics.total_volume?.delta_prev_period
-                ? `${
-                    metrics.total_volume.delta_prev_period > 0 ? "+" : ""
-                  }${metrics.total_volume.delta_prev_period.toFixed(1)}%`
+                ? `${metrics.total_volume.delta_prev_period > 0 ? "+" : ""
+                }${metrics.total_volume.delta_prev_period.toFixed(1)}%`
                 : "N/A"
             }
             trendType={
@@ -174,9 +243,8 @@ export default function OverviewPage() {
             }
             trend={
               metrics.effective_rate?.delta_prev_period
-                ? `${
-                    metrics.effective_rate.delta_prev_period > 0 ? "+" : ""
-                  }${metrics.effective_rate.delta_prev_period.toFixed(0)}bps`
+                ? `${metrics.effective_rate.delta_prev_period > 0 ? "+" : ""
+                }${metrics.effective_rate.delta_prev_period.toFixed(0)}bps`
                 : "N/A"
             }
             trendType={
@@ -198,9 +266,8 @@ export default function OverviewPage() {
             }
             trend={
               metrics.transaction_count?.delta_prev_period
-                ? `${
-                    metrics.transaction_count.delta_prev_period > 0 ? "+" : ""
-                  }${metrics.transaction_count.delta_prev_period.toFixed(1)}%`
+                ? `${metrics.transaction_count.delta_prev_period > 0 ? "+" : ""
+                }${metrics.transaction_count.delta_prev_period.toFixed(1)}%`
                 : "N/A"
             }
             trendType={
@@ -228,7 +295,7 @@ export default function OverviewPage() {
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
           {/* Left Column */}
           <div className="xl:col-span-3 space-y-6">
-            <LatestReport reports={recentReports} />
+            <LatestReport report={latestReport} isLoading={fullReportLoading} />
           </div>
 
           {/* Middle Column (QuickActions + NextUpload side by side) */}

@@ -133,68 +133,90 @@ export default function MyReports() {
 
       const filteredItems = Array.isArray(rawItems)
         ? rawItems.filter(
-            (item) => (item?.status ?? "").toString().toLowerCase() !== "error"
-          )
+          (item) => (item?.status ?? "").toString().toLowerCase() !== "error"
+        )
         : [];
 
       const normalized = filteredItems.map((item) => {
-        const statusRaw = (item?.status ?? "").toString().toLowerCase();
-        const isReady = statusRaw === "ready";
-        const statusLabel =
-          item?.status_label ??
-          (statusRaw === "paid"
-            ? item?.price_display ?? "$1,500 paid"
-            : statusRaw === "preview"
-            ? "Preview Only"
-            : isReady
-            ? "Ready"
-            : item?.status ?? "Status");
-
-        const actions = [];
-        if (item?.can_view !== false || isReady) actions.push("View Report");
-        if (item?.can_download_pdf || isReady) actions.push("Download PDF");
-        if (item?.can_download_csv) actions.push("Download CSV");
-        if (item?.can_download_flagged) actions.push("Download Flagged");
-        if (item?.can_purchase && !isReady)
-          actions.push(`Purchase Report - ${item?.price_display ?? "$1,500"}`);
-        if (!actions.length) actions.push("View Report");
-
-        const createdAt =
-          item?.created_at ?? item?.created ?? item?.period ?? item?.month;
-        const metrics = isReady
-          ? {
-              totalTransactions: item?.total_transactions ?? null,
-              flaggedTransactions: item?.flagged_transactions ?? null,
-              potentialSavingsUsd: item?.potential_savings_usd ?? null,
-            }
+        // Validation / Formatting
+        const createdDate = item?.created_at
+          ? new Date(item.created_at)
           : null;
+        const monthLabel = createdDate
+          ? createdDate.toLocaleDateString("en-US", {
+            month: "long",
+            year: "numeric",
+          })
+          : "Unknown Date";
+
+        const score = item?.score ?? "--";
+        const savingsRaw = item?.savings_estimate_usd;
+        const savingsFormatted =
+          savingsRaw != null
+            ? new Intl.NumberFormat("en-US", {
+              style: "currency",
+              currency: "USD",
+              maximumFractionDigits: 0,
+            }).format(savingsRaw) + "/year"
+            : "--";
+
+        // Badges
+        const isPreview = item?.preview_only === true;
+        let statusLabel = "";
+        let statusColor = "";
+
+        if (isPreview) {
+          statusLabel = "Preview Only";
+          statusColor = "bg-yellow-100 text-yellow-700";
+        } else {
+          // Show "$1,500 paid" (or derived amount)
+          const paidAmount = item?.price_paid_cents
+            ? item.price_paid_cents / 100
+            : 0;
+          statusLabel =
+            paidAmount > 0
+              ? `$${paidAmount.toLocaleString()} paid`
+              : "Paid";
+          statusColor = "bg-green-100 text-green-700";
+        }
+
+        // Actions
+        const actions = [];
+        const hasFullPdf = item?.exports?.full_pdf != null;
+
+        if (isPreview) {
+          // "Purchase Report - $1,500"
+          // User said Amount: price_paid_cents / 100
+          // If price_paid_cents is the PRICE, we use it.
+          const price = item?.price_paid_cents
+            ? item.price_paid_cents / 100
+            : 1500; // Fallback if data missing? existing code had 1500 default
+          actions.push(`Purchase Report - $${price.toLocaleString()}`);
+        }
+
+        // View / Download
+        if (hasFullPdf) {
+          actions.push("View Report");
+          actions.push("Download PDF");
+        }
+
+        // If no actions and not preview, at least allow View if we have an ID? 
+        // User requirements were specific: "Show when exports.full_pdf is not null".
+        // If strictly following user, we only add if hasFullPdf. 
+        // However, if Paid but no PDF yet generated (processing?), user didn't specify. 
+        // I will stick to user reqs.
 
         return {
           raw: item,
-          id: item?.id ?? item?.report_id ?? item?.uuid ?? crypto.randomUUID(),
-          month: createdAt
-            ? new Date(createdAt).toLocaleDateString("en-US", {
-                month: "long",
-                year: "numeric",
-              })
-            : item?.month_label ?? "Unnamed Report",
-          score: item?.score ?? item?.metrics?.score ?? "--",
-          savings:
-            item?.savings_display ??
-            (typeof item?.savings === "number"
-              ? `$${item.savings.toLocaleString()}`
-              : "--"),
+          id: item?.id ?? item?.report_id ?? item?.uuid,
+          month: monthLabel,
+          score: score,
+          savings: savingsFormatted,
           status: statusLabel,
-          statusColor: isReady
-            ? "bg-blue-100 text-blue-700"
-            : statusRaw === "paid"
-            ? "bg-green-100 text-green-700"
-            : statusRaw === "preview"
-            ? "bg-yellow-100 text-yellow-700"
-            : "bg-gray-100 text-gray-600",
-          badge: item?.badge ?? null,
+          statusColor: statusColor,
+          badge: item?.badge ?? null, // preserve if any other badges exist? User didn't specify "badge" field on UI, just status badging.
           actions,
-          metrics,
+          metrics: null, // Force use of Score/Savings layout
         };
       });
 
@@ -454,11 +476,10 @@ export default function MyReports() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-4 py-2 rounded-lg font-medium text-sm cursor-pointer transition-colors ${
-                  activeTab === tab.id
+                className={`px-4 py-2 rounded-lg font-medium text-sm cursor-pointer transition-colors ${activeTab === tab.id
                     ? "bg-accent text-white"
                     : "text-gray-600 hover:text-gray-900 bg-gray-200"
-                }`}
+                  }`}
               >
                 {tab.label}
               </button>
@@ -564,7 +585,7 @@ export default function MyReports() {
                     >
                       {report.status}
                     </div>
-                    <button
+                    {/* <button
                       onClick={() =>
                         getReportStatus(report.raw?.id ?? report.id)
                       }
@@ -572,20 +593,19 @@ export default function MyReports() {
                       className="text-xs text-gray-500 hover:text-gray-700 px-2 py-1"
                     >
                       Check Status
-                    </button>
+                    </button> */}
                   </div>
                 </div>
                 <div className="flex flex-col sm:flex-row gap-3 sm:justify-end">
                   {report.actions.map((action, idx) => (
                     <button
                       key={`${report.id}-${idx}`}
-                      className={`px-5 py-2.5 rounded-md cursor-pointer font-medium text-sm transition-colors ${
-                        action.includes("Purchase")
+                      className={`px-5 py-2.5 rounded-md cursor-pointer font-medium text-sm transition-colors ${action.includes("Purchase")
                           ? "bg-accent hover:bg-accent/90 text-white"
                           : action.includes("View")
-                          ? "bg-accent hover:bg-accent/90 text-white"
-                          : "border border-gray-300 text-gray-700 hover:bg-gray-50"
-                      }`}
+                            ? "bg-accent hover:bg-accent/90 text-white"
+                            : "border border-gray-300 text-gray-700 hover:bg-gray-50"
+                        }`}
                       onClick={() => handleAction(action, report)}
                     >
                       {action}
