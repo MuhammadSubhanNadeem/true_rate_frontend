@@ -334,7 +334,7 @@ export default function MonitoringDashboard() {
         await fetchMonitoringReport(monthParam);
       } catch (error) {
         console.error("fetchMonitoringReport error:", error);
-      } finally {
+        // On error, turn off loading
         if (isActive) {
           setIsMonitoringLoading(false);
         }
@@ -346,6 +346,20 @@ export default function MonitoringDashboard() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.merchant_id, selectedMonth]);
+
+  // Separate effect to turn off loading when data actually arrives
+  useEffect(() => {
+    if (monitoringReport && Object.keys(monitoringReport).length > 0) {
+      setIsMonitoringLoading(false);
+    }
+  }, [monitoringReport]);
+
+  // Also turn off loading if there's an error
+  useEffect(() => {
+    if (monitoringError) {
+      setIsMonitoringLoading(false);
+    }
+  }, [monitoringError]);
 
   const metrics = useMemo(
     () => toMetrics(monitoringReport),
