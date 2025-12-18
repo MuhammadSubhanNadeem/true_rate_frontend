@@ -20,25 +20,25 @@ export function IssuesDetected({ issues }) {
         <table className="w-full text-xs md:text-sm">
           <thead>
             <tr className="border-b border-gray-200">
-              <th className="text-left py-3 px-2 md:px-4 text-gray-700 font-semibold">
+              <th className="text-left py-3 px-2 md:px-4 text-gray-500 font-semibold">
                 Category
               </th>
-              <th className="text-left py-3 px-2 md:px-4 text-gray-700 font-semibold">
+              <th className="text-left py-3 px-2 md:px-4 text-gray-500 font-semibold">
                 Issue Code
               </th>
-              <th className="text-left py-3 px-2 md:px-4 text-gray-700 font-semibold">
+              <th className="text-left py-3 px-2 md:px-4 text-gray-500 font-semibold">
                 Affected Tests
               </th>
-              <th className="text-left py-3 px-2 md:px-4 text-gray-700 font-semibold">
+              <th className="text-left py-3 px-2 md:px-4 text-gray-500 font-semibold">
                 %
               </th>
-              <th className="text-left py-3 px-2 md:px-4 text-gray-700 font-semibold">
+              <th className="text-left py-3 px-2 md:px-4 text-gray-500 font-semibold">
                 Annual Impact
               </th>
-              <th className="text-left py-3 px-2 md:px-4 text-gray-700 font-semibold">
+              <th className="text-left py-3 px-2 md:px-4 text-gray-500 font-semibold">
                 BPS
               </th>
-              <th className="text-left py-3 px-2 md:px-4 text-gray-700 font-semibold">
+              <th className="text-left py-3 px-2 md:px-4 text-gray-500 font-semibold">
                 Severity
               </th>
             </tr>
@@ -53,21 +53,21 @@ export function IssuesDetected({ issues }) {
                   {issue.category}
                 </td>
                 <td className="py-3 px-2 md:px-4 text-black">
-                  {issue.issueCode}
+                  {issue.issue_code || ""}
                 </td>
                 <td className="py-3 px-2 md:px-4 text-black">
-                  {issue.affectedTests}
+                  {issue.affected_transactions}
                 </td>
                 <td className="py-3 px-2 md:px-4 text-black">
-                  {issue.percentage}
+                  {issue.affected_pct || 0}%
                 </td>
                 <td className="py-3 px-2 md:px-4 text-black">
-                  {issue.annualImpact}
+                  ${issue.cost_impact_annual_usd || 0}
                 </td>
-                <td className="py-3 px-2 md:px-4 text-black">{issue.bps}</td>
+                <td className="py-3 px-2 md:px-4 text-black">{issue.cost_impact_bps}</td>
                 <td className="py-3 px-2 md:px-4">
                   <span
-                    className={`font-semibold px-3 py-1 rounded-2xl ${issue.severity === "High"
+                    className={`font-normal text-sm xl:text-md px-2 py-0.5 rounded-2xl ${issue.severity === "High"
                         ? "text-red-600 bg-red-600/20"
                         : issue.severity === "Medium"
                           ? "text-yellow-600 bg-yellow-600/20"

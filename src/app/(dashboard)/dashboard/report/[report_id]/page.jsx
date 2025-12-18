@@ -126,24 +126,11 @@ export default function ViewReport() {
     dateRange: formatDateRange(report.summary_metrics.window),
   };
 
-  const findings = (report.full_payload_json?.findings || []).map(f => ({
-    category: f.category,
-    issueCode: f.issue_code,
-    affectedTests: f.affected_txns,
-    percentage: f.percentage,
-    annualImpact: f.annual_impact,
-    bps: f.bps,
-    severity: f.severity
-  }));
+  const findings = report?.issues || [];
 
   const complianceData = report.summary_metrics?.level3_guardrails?.cedp_eligibility;
 
-  const baselineData = {
-    effectiveRate: report.summary_metrics?.effective_rate_bps,
-    monthlyVolume: report.summary_metrics?.monthly_volume_usd,
-    breakdown: report.summary_metrics?.by_card_type || report.summary_metrics?.breakdown,
-    calculationPeriod: report.period_label
-  };
+  const baselineData = report.baseline_metrics;
   const monitoringOfferData = report.monitoring_offer ?? {};
 
   const downloadsData = {
