@@ -9,6 +9,7 @@ import {
   disconnectStripe,
   toggle2FA,
 } from "@/api/account";
+import { getNotifications, markNotificationRead } from "@/api/notification";
 import {
   getMonitoringReport,
   regenerateReport,
@@ -49,7 +50,7 @@ import {
 } from "@/api/billing";
 import { loader } from "@/lib/loader";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useEffect, useState } from "react";
+import { createContext, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 
 export const STORE = createContext();
@@ -76,6 +77,10 @@ export function MainStore({ children }) {
       stripe_connection: {},
       security: {},
       sessions: [],
+    },
+    notifications: {
+      items: [],
+      unreadCount: 0,
     },
     monitoring: {
       // monitoring related state placeholder
@@ -770,6 +775,195 @@ export function MainStore({ children }) {
 
         toast.error(detail || "Failed to generate CSV export");
         return null;
+      }
+    },
+  };
+
+  // State for unreadOnly filter to be used in polling
+  const [unreadOnlyFilter, setUnreadOnlyFilter] = useState(false);
+
+  const notificationsApi = {
+    fetchNotifications: async (
+      unreadOnly = false,
+      background = false,
+      shouldRetry = true
+    ) => {
+      try {
+        const tokens = getTokens();
+        if (!tokens?.access_token) return;
+
+        // Update state logic so polling picks up the latest filter
+        setUnreadOnlyFilter(unreadOnly);
+
+        if (!background) {
+          setApiCall((prev) => ({
+            ...prev,
+            notifications: {
+              ...prev.notifications,
+              filterUnreadOnly: unreadOnly,
+              isLoading: true,
+            },
+          }));
+        } else {
+          // For background, just update filter ref if needed, but we already set state
+          setApiCall((prev) => ({
+            ...prev,
+            notifications: {
+              ...prev.notifications,
+              filterUnreadOnly: unreadOnly,
+            },
+          }));
+        }
+
+        // Determine if we should suppress the global loader
+        // Show global loader ONLY on the very first fetch when store is empty
+        // For ALL other cases (toggle, polling, mark as read refresh), suppress it
+        const hasExistingData =
+          apiCall.notifications?.items &&
+          apiCall.notifications.items.length > 0;
+
+        // CRITICAL: If this is a foreground call (toggle) and we have data, ALWAYS suppress global loader
+        // Also suppress if it's background (polling)
+        // Only show global loader if: not background AND no existing data (first load only)
+        const suppressGlobalLoader = background || hasExistingData;
+
+        const res = await getNotifications(
+          tokens.access_token,
+          unreadOnly,
+          suppressGlobalLoader
+        );
+
+        if (res?.detail === "Invalid authentication token") {
+          if (shouldRetry) {
+            const refreshed = await refreshTokenHandler(
+              router,
+              setUser,
+              setIsLoading
+            );
+            return refreshed
+              ? notificationsApi.fetchNotifications(
+                  unreadOnly,
+                  background,
+                  false
+                )
+              : null;
+          }
+          return;
+        }
+
+        const sortedItems = (res?.items || []).sort((a, b) => {
+          // 1. Sort by Read Status (Unread on top)
+          // Assuming read_at is null/undefined for unread, and a date string for read.
+          const aRead = !!a.read_at;
+          const bRead = !!b.read_at;
+
+          if (aRead !== bRead) {
+            return aRead ? 1 : -1; // If a is read (true), it goes after b (false/unread)
+          }
+
+          // 2. Sort by Date (Most recent on top)
+          // Using created_at or time field.
+          const dateA = new Date(a.created_at || a.time);
+          const dateB = new Date(b.created_at || b.time);
+          return dateB - dateA;
+        });
+
+        const newState = {
+          isLoading: false,
+          items: sortedItems,
+          unreadCount:
+            res?.unread_count !== undefined
+              ? res.unread_count
+              : sortedItems.filter((n) => !n.read_at).length,
+        };
+
+        if (res?.items) {
+          setApiCall((prev) => ({
+            ...prev,
+            notifications: {
+              ...prev.notifications,
+              items: newState.items,
+              unreadCount: newState.unreadCount,
+              filterUnreadOnly: unreadOnly,
+              isLoading: false,
+            },
+          }));
+        } else {
+          // Ensure loading is turned off even if no items returned (e.g. empty)
+          setApiCall((prev) => ({
+            ...prev,
+            notifications: {
+              ...prev.notifications,
+              isLoading: false,
+            },
+          }));
+        }
+      } catch (error) {
+        console.error("Fetch notifications error", error);
+        setApiCall((prev) => ({
+          ...prev,
+          notifications: {
+            ...prev.notifications,
+            isLoading: false,
+          },
+        }));
+      }
+    },
+    markRead: async (id) => {
+      // Optimistic update + show local loader
+      setApiCall((prev) => ({
+        ...prev,
+        notifications: {
+          ...prev.notifications,
+          items: prev.notifications.items.map((n) =>
+            n.id === id
+              ? { ...n, read: true, read_at: new Date().toISOString() }
+              : n
+          ),
+          unreadCount: Math.max(0, prev.notifications.unreadCount - 1),
+          isLoading: true, // Show loader inside dropdown
+        },
+      }));
+      try {
+        const tokens = getTokens();
+        if (tokens?.access_token) {
+          await markNotificationRead(tokens.access_token, id);
+          // After successful PATCH, refresh notifications to get latest data from server
+          // Use background=true to avoid showing loaders during this refresh
+          await notificationsApi.fetchNotifications(unreadOnlyFilter, true);
+        }
+      } catch (e) {
+        console.error(e);
+        // Hide loader on error
+        setApiCall((prev) => ({
+          ...prev,
+          notifications: {
+            ...prev.notifications,
+            isLoading: false,
+          },
+        }));
+      }
+    },
+    markAllRead: async () => {
+      // Optimistic update
+      setApiCall((prev) => ({
+        ...prev,
+        notifications: {
+          ...prev.notifications,
+          items: prev.notifications.items.map((n) => ({
+            ...n,
+            read: true,
+            read_at: new Date().toISOString(),
+          })),
+          unreadCount: 0,
+        },
+      }));
+      try {
+        const tokens = getTokens();
+        if (tokens?.access_token)
+          await markAllNotificationsRead(tokens.access_token);
+      } catch (e) {
+        console.error(e);
       }
     },
   };
@@ -1920,18 +2114,31 @@ export function MainStore({ children }) {
   };
 
   useEffect(() => {
+    let pollingInterval;
+
     const initializeDashboard = async () => {
       if (pathname.startsWith("/dashboard")) {
         try {
           await authMeHandler(setUser, router, setIsLoading);
 
           // Fetch profile if it's empty
-          // Accessing apiCall from closure - ensure it's fresh enough or use functional update pattern if setting, but here checking read
-          // If apiCall is stale (from previous render), it might be empty even if filled?
-          // Since useEffect depends on pathname, it runs on navigation.
           if (Object.keys(apiCall.account.profile).length === 0) {
             await fetchProfile();
           }
+
+          // Initial Notification Fetch if needed, but since we have polling and dependency on unreadOnlyFilter,
+          // simply calling it here might duplicate if we are not careful about dependency triggers.
+          // However, on mount (pathname change), we likely want to fetch.
+          // Note: fetchNotifications sets unreadOnlyFilter state, which might trigger re-render if value changes.
+          // If we want to strictly follow current filter state:
+          // Initial Notification Fetch (Background -> NO loader on init as per request)
+          notificationsApi.fetchNotifications(unreadOnlyFilter, true);
+
+          // Start Polling (every 15 seconds)
+          pollingInterval = setInterval(() => {
+            // Poll using the latest filter value stored in state, Background -> NO loader
+            notificationsApi.fetchNotifications(unreadOnlyFilter, true);
+          }, 15000);
 
           // Complete Stripe connection if user is returning from onboarding
           completeStripeConnection();
@@ -1943,8 +2150,12 @@ export function MainStore({ children }) {
     };
 
     initializeDashboard();
+
+    return () => {
+      if (pollingInterval) clearInterval(pollingInterval);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname]);
+  }, [pathname, unreadOnlyFilter]);
 
   const combinedApiCall = {
     ...apiCall,
@@ -1956,6 +2167,10 @@ export function MainStore({ children }) {
       connectStripeHandler,
       disconnectStripeHandler,
       toggle2FAHandler,
+    },
+    notifications: {
+      ...apiCall.notifications,
+      ...notificationsApi,
     },
     monitoring: {
       ...apiCall.monitoring,
