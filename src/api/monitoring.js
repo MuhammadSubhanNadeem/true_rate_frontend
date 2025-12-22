@@ -35,18 +35,34 @@ export const regenerateReport = async (
 // Export monitoring PDF
 export const exportMonitoringPdf = async (accessToken, month) => {
   if (!month) throw new Error("month is required for PDF export");
-  return apiFetch(`/portal/monitoring/export.pdf?month=${encodeURIComponent(month)}`, {
-    headers: {
-      ...MONITORING_HEADERS,
-      authorization: `Bearer ${accessToken}`,
-    },
-  });
+  return apiFetch(
+    `/portal/monitoring/export.pdf?month=${encodeURIComponent(month)}`,
+    {
+      headers: {
+        ...MONITORING_HEADERS,
+        authorization: `Bearer ${accessToken}`,
+      },
+    }
+  );
 };
 
 // Export monitoring CSV
 export const exportMonitoringCsv = async (accessToken, month) => {
   if (!month) throw new Error("month is required for CSV export");
-  return apiFetch(`/portal/monitoring/export.csv?month=${encodeURIComponent(month)}`, {
+  return apiFetch(
+    `/portal/monitoring/export.csv?month=${encodeURIComponent(month)}`,
+    {
+      headers: {
+        ...MONITORING_HEADERS,
+        authorization: `Bearer ${accessToken}`,
+      },
+    }
+  );
+};
+
+// Get recent activity
+export const getRecentActivity = async (accessToken) => {
+  return apiFetch(`/portal/activity`, {
     headers: {
       ...MONITORING_HEADERS,
       authorization: `Bearer ${accessToken}`,

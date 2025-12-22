@@ -1920,22 +1920,29 @@ export function MainStore({ children }) {
   };
 
   useEffect(() => {
-    if (pathname.startsWith("/dashboard")) {
-      authMeHandler(setUser, router, setIsLoading, fetchProfile).catch(
-        (error) => {
+    const initializeDashboard = async () => {
+      if (pathname.startsWith("/dashboard")) {
+        try {
+          await authMeHandler(setUser, router, setIsLoading);
+
+          // Fetch profile if it's empty
+          // Accessing apiCall from closure - ensure it's fresh enough or use functional update pattern if setting, but here checking read
+          // If apiCall is stale (from previous render), it might be empty even if filled?
+          // Since useEffect depends on pathname, it runs on navigation.
+          if (Object.keys(apiCall.account.profile).length === 0) {
+            await fetchProfile();
+          }
+
+          // Complete Stripe connection if user is returning from onboarding
+          completeStripeConnection();
+        } catch (error) {
           console.error("Auth initialization failed:", error);
           setIsLoading(false);
         }
-      );
-
-      // Fetch profile if it's empty
-      if (Object.keys(apiCall.account.profile).length === 0) {
-        fetchProfile();
       }
+    };
 
-      // Complete Stripe connection if user is returning from onboarding
-      completeStripeConnection();
-    }
+    initializeDashboard();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
@@ -2007,7 +2014,6 @@ async function authMeHandler(
   setUser,
   router,
   setIsLoading,
-  fetchProfile,
   shouldRetry = true
 ) {
   try {
@@ -2032,7 +2038,7 @@ async function authMeHandler(
         setIsLoading
       );
       if (refreshed) {
-        await authMeHandler(setUser, router, setIsLoading, fetchProfile, false);
+        await authMeHandler(setUser, router, setIsLoading, false);
       }
       return;
     }
@@ -2057,10 +2063,6 @@ async function authMeHandler(
         role: authMeResponse.user.role || "",
         phone_number: authMeResponse.user.phone_number || "",
       });
-
-      if (!shouldRetry && typeof fetchProfile === "function") {
-        await fetchProfile(false);
-      }
     } else {
       console.error("Unexpected authMe response:", authMeResponse);
     }
@@ -2078,7 +2080,7 @@ async function authMeHandler(
         setIsLoading
       );
       if (refreshed) {
-        await authMeHandler(setUser, router, setIsLoading, fetchProfile, false);
+        await authMeHandler(setUser, router, setIsLoading, false);
       }
       return;
     }

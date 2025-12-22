@@ -1,5 +1,6 @@
 "use client";
-import { getMetrics } from "@/api/metrics";
+import { getMonitoringReport, getRecentActivity } from "@/api/monitoring";
+import { getWizardHistory } from "@/api/upload";
 import { getReports, getPortalReport } from "@/api/report";
 import { LatestReport } from "@/components/dashboard/overview/latest-report";
 import { MetricCard } from "@/components/dashboard/overview/metric-card";
@@ -21,6 +22,12 @@ export default function OverviewPage() {
     const fetchOverviewData = async () => {
       // Wait for user data to be available
       if (!user?.merchant_id) {
+        return;
+      }
+
+      // Check if data is already loaded to avoid double fetching
+      if (apiCall?.monitoring?.metrics?.data) {
+        setIsLoading(false);
         return;
       }
 
@@ -47,20 +54,22 @@ export default function OverviewPage() {
         console.log("🏪 Merchant ID:", user.merchant_id);
 
         // Fetch metrics and recent reports in parallel
-        const [metricsData, reportsData] = await Promise.all([
-          getMetrics(XIOGuardToken, {
-            window: "rolling_30",
-            merchantId: user.merchant_id,
-            includeDeltas: true,
-          }),
-          getReports(accessToken, {
-            merchantId: user.merchant_id,
-            limit: 1,
-            type: "full",
-          }),
-        ]);
+        const [monitoringData, reportsData, historyData, activityData] =
+          await Promise.all([
+            getMonitoringReport(accessToken), // Removed month param
+            getReports(accessToken, {
+              merchantId: user.merchant_id,
+              limit: 1,
+              type: "full",
+            }),
+            getWizardHistory(user.merchant_id, 1),
+            getRecentActivity(accessToken),
+          ]);
 
         console.log("📊 Reports Response:", reportsData);
+        console.log("📊 Monitoring Data:", monitoringData);
+        console.log("📜 Upload History:", historyData);
+        console.log("🔔 Activity Data:", activityData);
 
         // Get full details for the latest report if available
         let latestReportMerged = null;
@@ -80,9 +89,11 @@ export default function OverviewPage() {
             ...prev,
             monitoring: {
               ...prev.monitoring,
-              metrics: metricsData,
+              metrics: monitoringData,
               recentReports: reportsList,
               latestReport: listItem,
+              uploadHistory: historyData,
+              activities: activityData,
               fullReportLoading: true,
             },
           }));
@@ -111,7 +122,7 @@ export default function OverviewPage() {
           console.log("⚠️ No reports found in list");
         }
 
-        console.log("📊 Final Metrics:", metricsData);
+        console.log("📊 Final Metrics:", monitoringData);
         console.log("📋 Final Reports List:", reportsList);
         console.log("📄 Final Latest Report:", latestReportMerged);
 
@@ -120,9 +131,11 @@ export default function OverviewPage() {
           ...prev,
           monitoring: {
             ...prev.monitoring,
-            metrics: metricsData,
+            metrics: monitoringData,
             recentReports: reportsList,
             latestReport: latestReportMerged,
+            uploadHistory: historyData,
+            activities: activityData,
             fullReportLoading: false,
           },
         }));
@@ -190,10 +203,18 @@ export default function OverviewPage() {
     );
   }
 
-  const metrics = apiCall?.monitoring?.metrics?.data?.metrics || {};
+  const monitoringData = apiCall?.monitoring?.metrics || {};
+  const metrics = monitoringData.data || {};
+  const kpis = metrics.kpis || {};
+  const compliance = metrics.compliance || {};
+
   const recentReports = apiCall?.monitoring?.recentReports || [];
   const latestReport = apiCall?.monitoring?.latestReport || null;
   const fullReportLoading = apiCall?.monitoring?.fullReportLoading || false;
+  const uploadHistory = apiCall?.monitoring?.uploadHistory || {};
+  const activities = apiCall?.monitoring?.activities?.items || [];
+
+  const lastUploadDate = uploadHistory.entries?.[0]?.completed_at || null;
 
   return (
     <main className="min-h-screen bg-gray-100 p-4 md:p-6 lg:p-8 w-full">
@@ -211,81 +232,81 @@ export default function OverviewPage() {
         {/* Metric Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <MetricCard
+            icon="/dashboard/overview/star.svg"
+            label="TrueRate Score"
+            value="0"
+            trend="N/A"
+            trendType="neutral"
+            boxColor="bg-gray-200"
+            width={18}
+            height={18}
+          />
+          <MetricCard
             icon="/dashboard/overview/dollar.svg"
-            label="Total Volume"
+            label="Monthly Savings"
             value={
-              metrics.total_volume
-                ? `$${(metrics.total_volume.amount_usd / 1000).toFixed(1)}K`
-                : "$0"
+              kpis.realized_savings_usd
+                ? `$${(kpis.realized_savings_usd / 1000).toFixed(1)}K`
+                : "$0K"
             }
             trend={
-              metrics.total_volume?.delta_prev_period
-                ? `${metrics.total_volume.delta_prev_period > 0 ? "+" : ""
-                }${metrics.total_volume.delta_prev_period.toFixed(1)}%`
+              kpis.realized_savings_bps
+                ? `${kpis.realized_savings_bps > 0 ? "+" : ""}${Math.round(
+                    kpis.realized_savings_bps
+                  )} bps`
                 : "N/A"
             }
-            trendType={
-              metrics.total_volume?.delta_prev_period > 0
-                ? "positive"
-                : "negative"
-            }
-            boxColor="bg-gray-50"
-            width={15}
-            height={15}
+            trendType={kpis.realized_savings_bps > 0 ? "positive" : "neutral"}
+            boxColor="bg-green-100/80"
+            width={14}
+            height={14}
           />
           <MetricCard
             icon="/dashboard/overview/percent.svg"
             label="Processing Rate"
             value={
-              metrics.effective_rate
-                ? `${metrics.effective_rate.rate_percent.toFixed(2)}%`
+              kpis.processing_rate_bps
+                ? `${(kpis.processing_rate_bps / 100).toFixed(2)}%`
                 : "0%"
             }
             trend={
-              metrics.effective_rate?.delta_prev_period
-                ? `${metrics.effective_rate.delta_prev_period > 0 ? "+" : ""
-                }${metrics.effective_rate.delta_prev_period.toFixed(0)}bps`
+              kpis.processing_rate_bps && kpis.baseline_rate_bps
+                ? `${Math.abs(
+                    (kpis.processing_rate_bps - kpis.baseline_rate_bps) / 100
+                  ).toFixed(2)}%`
                 : "N/A"
             }
             trendType={
-              metrics.effective_rate?.delta_prev_period < 0
+              kpis.processing_rate_bps - kpis.baseline_rate_bps > 0
                 ? "positive"
                 : "negative"
             }
-            boxColor="bg-blue-50"
+            boxColor="bg-blue-100"
             width={16}
             height={16}
           />
           <MetricCard
-            icon="/dashboard/overview/star.svg"
-            label="Transaction Count"
-            value={
-              metrics.transaction_count
-                ? metrics.transaction_count.count.toLocaleString()
-                : "0"
-            }
+            icon="/dashboard/overview/heart.svg"
+            label="Health Score"
+            value={compliance.health_score || "0"}
             trend={
-              metrics.transaction_count?.delta_prev_period
-                ? `${metrics.transaction_count.delta_prev_period > 0 ? "+" : ""
-                }${metrics.transaction_count.delta_prev_period.toFixed(1)}%`
+              compliance.health_score && compliance.previous_health_score
+                ? `${
+                    compliance.health_score - compliance.previous_health_score >
+                    0
+                      ? "+"
+                      : ""
+                  }${
+                    compliance.health_score - compliance.previous_health_score
+                  }`
                 : "N/A"
             }
             trendType={
-              metrics.transaction_count?.delta_prev_period > 0
+              compliance.health_score - compliance.previous_health_score > 0
                 ? "positive"
                 : "negative"
             }
-            boxColor="bg-blue-50"
-            width={20}
-            height={20}
-          />
-          <MetricCard
-            icon="/dashboard/overview/heart.svg"
-            label="Health Score"
-            value="86"
-            trend="+13"
-            trendType="positive"
-            boxColor="bg-accent/10"
+            boxColor="bg-accent/13"
             width={18}
             height={18}
           />
@@ -302,13 +323,13 @@ export default function OverviewPage() {
           <div className="xl:col-span-2 space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <QuickActions />
-              <NextUpload />
+              <NextUpload lastUploadDate={lastUploadDate} />
             </div>
           </div>
 
           {/* Right Column */}
           <div className="space-y-6">
-            <RecentActivity />
+            <RecentActivity activities={activities} />
           </div>
         </div>
 

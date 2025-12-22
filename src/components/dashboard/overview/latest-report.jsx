@@ -1,25 +1,95 @@
+"use client";
 import { Button } from "@/components/ui/button";
+import { useRouter } from "next/navigation";
+import { exportReportPdf } from "@/api/report";
+import toast from "react-hot-toast";
 
 export function LatestReport({ report, isLoading }) {
+  const router = useRouter();
 
   // Date Logic
   const monthLabel = report?.month_label
     ? report.month_label
     : report?.created_at
-      ? new Date(report.created_at).toLocaleDateString("en-US", { month: "long", year: "numeric" })
-      : "--";
+    ? new Date(report.created_at).toLocaleDateString("en-US", {
+        month: "long",
+        year: "numeric",
+      })
+    : "--";
 
   // Score Logic - Use score from list item (already merged in page.jsx)
   const score = report?.score ?? 0;
 
   // Savings Logic - Use summary_metrics from full report
   const estSavingsVal = report?.summary_metrics?.estimated_annual_savings_usd;
-  const estSavings = estSavingsVal != null
-    ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(estSavingsVal)
-    : "$0";
+  const estSavings =
+    estSavingsVal != null
+      ? new Intl.NumberFormat("en-US", {
+          style: "currency",
+          currency: "USD",
+          maximumFractionDigits: 0,
+        }).format(estSavingsVal)
+      : "$0";
 
-  // Verified Savings Logic - Static 0 for now as per user request
-  const verifiedSavings = "$0";
+  // Verified Savings Logic
+  const totalSavingsUsd = report?.summary_metrics?.total_savings_usd;
+
+  let verifiedSavingsVal = 0;
+  if (totalSavingsUsd != null) {
+    verifiedSavingsVal = Number(totalSavingsUsd) / 12;
+    if (verifiedSavingsVal < 0) verifiedSavingsVal = 0;
+  }
+
+  const verifiedSavings = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(verifiedSavingsVal);
+
+  const handleDownload = async () => {
+    // Determine report ID
+    const reportId = report?.report_id || report?.id;
+    if (!reportId) {
+      toast.error("No report available to download");
+      return;
+    }
+
+    try {
+      // Get access token from localStorage
+      let accessToken = null;
+      const tokenData = localStorage.getItem("tokens");
+      if (tokenData) {
+        const parsed = JSON.parse(tokenData);
+        accessToken = parsed.access_token;
+      }
+
+      if (!accessToken) {
+        toast.error("Authentication required");
+        return;
+      }
+
+      const blob = await exportReportPdf(reportId, accessToken);
+
+      if (!blob) {
+        toast.error("Failed to download PDF");
+        return;
+      }
+
+      // Create download link
+      const url = window.URL.createObjectURL(new Blob([blob]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", `report-${reportId}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.parentNode.removeChild(link);
+
+      // We are not showing toast success here because browser handles download feedback
+    } catch (error) {
+      console.error("Download failed", error);
+      toast.error("Failed to download report");
+    }
+  };
 
   return (
     <div className="w-full bg-card rounded-lg p-6 border border-border h-fit">
@@ -70,18 +140,33 @@ export function LatestReport({ report, isLoading }) {
             <p className="text-gray-700 text-sm sm:text-base">
               Monthly Verified Savings
             </p>
-            <p className="text-lg sm:text-xl font-bold text-accent">{verifiedSavings}</p>
+            <p className="text-lg sm:text-xl font-bold text-accent">
+              {verifiedSavings}
+            </p>
           </div>
 
           {/* Buttons */}
           <div className="w-full flex flex-wrap sm:flex-nowrap items-center justify-center gap-3 mt-2">
-            <Button className="flex-1 min-w-[200px] h-10 bg-accent hover:bg-accent/95 text-white font-semibold">
+            <Button
+              onClick={() => {
+                if (report?.report_id || report?.id) {
+                  router.push(
+                    `/dashboard/report/${report?.report_id || report?.id}`
+                  );
+                } else {
+                  toast.error("Report details unavailable");
+                }
+              }}
+              className="flex-1 min-w-[200px] h-10 bg-accent hover:bg-accent/95 text-white font-semibold"
+            >
               View Full Report
             </Button>
 
             <button
-              className="w-10 h-10 border border-border flex items-center justify-center rounded-sm hover:bg-gray-100"
+              onClick={handleDownload}
+              className="w-10 h-10 border border-border flex items-center justify-center rounded-sm hover:bg-gray-100 cursor-pointer"
               type="button"
+              aria-label="Download Report PDF"
             >
               <svg className="w-5 h-5 fill-gray-700" viewBox="0 -960 960 960">
                 <path d="M440-320v-326L336-542l-56-58 200-200 200 200-56 58-104-104v326h-80ZM240-160q-33 0-56.5-23.5T160-240v-120h80v120h480v-120h80v120q0 33-23.5 56.5T720-160H240Z" />

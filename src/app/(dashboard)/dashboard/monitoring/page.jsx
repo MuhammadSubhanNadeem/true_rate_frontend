@@ -179,7 +179,7 @@ const toMetrics = (report) => {
   }
 
   metrics.push({
-    label: "Current Rate",
+    label: "Improved vs. base",
     value:
       kpis.processing_rate_bps != null
         ? `${(kpis.processing_rate_bps / 100).toFixed(2)}%`

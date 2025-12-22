@@ -1,13 +1,17 @@
+"use client";
 import { ChevronRight } from "lucide-react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 
 export function QuickActions() {
+  const router = useRouter();
   const actions = [
     {
       icon: "/dashboard/overview/action/upload.svg",
       width: 13,
       height: 13,
       title: "Upload New Scan",
+      redirect: "/dashboard/upload-new-scan",
       description: "Analyze latest data",
     },
     {
@@ -15,6 +19,7 @@ export function QuickActions() {
       width: 12,
       height: 12,
       title: "View All Reports",
+      redirect: "/dashboard/reports",
       description: "5 reports available",
     },
     {
@@ -22,6 +27,7 @@ export function QuickActions() {
       width: 13,
       height: 13,
       title: "Monitoring Dashboard",
+      redirect: "/dashboard/monitoring",
       description: "Track progress",
     },
   ];
@@ -33,6 +39,7 @@ export function QuickActions() {
       <div className="space-y-3">
         {actions.map((action, index) => (
           <button
+            onClick={() => router.push(action.redirect)}
             key={index}
             className="w-full flex items-center justify-center gap-3 p-3 cursor-pointer rounded-lg hover:bg-muted transition-colors text-left group border"
           >

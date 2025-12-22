@@ -78,7 +78,7 @@ export default function MyReports() {
     { id: "all", label: "All Reports" },
     { id: "full", label: "Full Reports Only" },
     { id: "preview", label: "Preview Only" },
-    { id: "monitoring", label: "Monitoring Reports" },
+    // { id: "monitoring", label: "Monitoring Reports" },
   ];
   const mapTabToType = (tabId) => {
     switch (tabId) {

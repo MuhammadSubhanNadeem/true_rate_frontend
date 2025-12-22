@@ -1,7 +1,14 @@
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
 
-export function NextUpload() {
+export function NextUpload({ lastUploadDate }) {
+  const formattedLastUpload = lastUploadDate
+    ? new Date(lastUploadDate).toLocaleDateString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      })
+    : "No previous upload";
   return (
     <div className="w-full bg-card rounded-lg p-6 border border-border">
       <div className="flex items-center justify-between mb-4">
@@ -16,7 +23,12 @@ export function NextUpload() {
           <div
             className={`w-10 h-10 relative bg-accent/15 rounded-md flex items-center justify-center`}
           >
-            <Image src={"/dashboard/overview/action/calender.svg"} width={17} height={17} alt="Calender Icon" />
+            <Image
+              src={"/dashboard/overview/action/calender.svg"}
+              width={17}
+              height={17}
+              alt="Calender Icon"
+            />
           </div>
           <div>
             <p className="text-lg font-semibold text-black">November 1, 2025</p>
@@ -32,7 +44,7 @@ export function NextUpload() {
             for the month.
           </p>
           <p className="text-xs text-gray-600 mt-2">
-            Last upload: September 30, 2025
+            Last upload: {formattedLastUpload}
           </p>
         </div>
 
