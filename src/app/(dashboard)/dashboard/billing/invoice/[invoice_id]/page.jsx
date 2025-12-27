@@ -1,11 +1,9 @@
-"use client";
-
 import { Button } from "@/components/ui/button";
 import { Mail, Printer, Download } from "lucide-react";
 import Image from "next/image";
 
-export default function InvoicePage({ params }) {
-  const { invoice_id } = params;
+export default async function InvoicePage({ params }) {
+  const { invoice_id } = await params;
 
   return (
     <main className="min-h-screen bg-gray-100 p-4 md:p-6 lg:p-8 w-full">

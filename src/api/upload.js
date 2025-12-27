@@ -123,8 +123,10 @@ export const getWizardIngestStatus = async (sessionId, merchantId) => {
 };
 
 // Get wizard history
-export const getWizardHistory = async (merchantId, limit = 20) => {
-  return apiFetch(`/wizard/history?merchant_id=${merchantId}&limit=${limit}`);
+export const getWizardHistory = async (merchantId, limit = 3, offset = 0) => {
+  return apiFetch(
+    `/wizard/history?merchant_id=${merchantId}&limit=${limit}&offset=${offset}`
+  );
 };
 
 // Get wizard history detail

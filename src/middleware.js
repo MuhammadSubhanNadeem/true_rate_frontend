@@ -84,11 +84,67 @@ export async function middleware(req) {
     }
   }
 
+  // Handle Stripe Payment Method Setup Return
+  if (
+    url.pathname === "/dashboard/billing" &&
+    url.searchParams.get("success") === "true"
+  ) {
+    const sessionId = req.cookies.get("session_id")?.value;
+    const accessToken = req.cookies.get("access_token")?.value;
+    // Check if coming from Stripe Checkout
+    if (sessionId) {
+      try {
+        const API_BASE_URL =
+          process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+        const res = await fetch(
+          `${API_BASE_URL}/api/v1/portal/billing/payment-methods`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              ...(accessToken
+                ? { Authorization: `Bearer ${accessToken}` }
+                : {}),
+            },
+            body: JSON.stringify({
+              token: sessionId,
+              make_default: true,
+            }),
+          }
+        );
+
+        if (res.ok) {
+          const response = NextResponse.redirect(
+            new URL("/dashboard/billing?payment_success=true", req.url)
+          );
+          response.cookies.delete("session_id");
+          return response;
+        } else {
+          // API call failed
+          response.cookies.delete("session_id");
+          console.error("Failed to add payment method in middleware");
+          return NextResponse.redirect(
+            new URL("/dashboard/billing?error=payment_failed", req.url)
+          );
+        }
+      } catch (error) {
+        console.error("Middleware payment setup error:", error);
+        const response = NextResponse.redirect(
+          new URL("/dashboard/billing", req.url)
+        );
+        response.cookies.delete("session_id");
+        return response;
+      }
+    }
+  }
+
   return NextResponse.next();
 }
 export const config = {
   matcher: [
     "/signin",
+    "/dashboard/billing",
     "/dashboard/:path*",
     "/verify-email",
     "/stripe/callback",

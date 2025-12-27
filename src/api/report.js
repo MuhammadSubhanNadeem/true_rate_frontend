@@ -56,13 +56,7 @@ export const getReportStatus = async (reportId, XIOGuardToken = "") => {
 export const purchaseReport = async (purchaseData, XIOGuardToken = "") => {
   return apiFetch("/reports/purchase", {
     method: "POST",
-    body: JSON.stringify({
-      wizard_session_id: purchaseData.wizardSessionId,
-      email: purchaseData.email,
-      payment_method_id: purchaseData.paymentMethodId,
-      license_accepted: purchaseData.licenseAccepted,
-      trace_id: purchaseData.traceId,
-    }),
+    body: JSON.stringify(purchaseData),
     headers: {
       "X-IOGuard-Token": XIOGuardToken,
     },

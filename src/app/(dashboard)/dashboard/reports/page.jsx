@@ -18,6 +18,8 @@ import {
   exportReportCsv,
   exportFlaggedCsv,
 } from "@/api/report";
+import { getWizardHistory } from "@/api/upload";
+import { getBillingPaymentMethods } from "@/api/billing";
 
 export default function MyReports() {
   const { apiCall, setApiCall, user } = useStore();
@@ -112,152 +114,225 @@ export default function MyReports() {
     }
 
     try {
-      let res;
-      if (apiCall?.reports?.fetchReports) {
-        res = await apiCall.reports.fetchReports(params);
-      } else {
-        const tokenData = localStorage.getItem("tokens");
-        const accessToken = tokenData
-          ? JSON.parse(tokenData)?.access_token?.trim()
-          : null;
-        if (accessToken) {
-          res = await getReports(accessToken, params);
+      let reports = [];
+      let wizardItems = [];
+      const tokenData = localStorage.getItem("tokens");
+      const accessToken = tokenData
+        ? JSON.parse(tokenData)?.access_token?.trim()
+        : null;
+
+      const promises = [];
+
+      // Logic for Fetching Reports
+      if (activeTab === "all" || activeTab === "full") {
+        // Remove 'type' param as per request, unless specific logic requires it.
+        // User asked to remove type=full/preview.
+        // We will pass empty type if tab is 'full' or 'all' to get standard reports.
+        const reportParams = { ...params };
+        delete reportParams.type; // Ensure type is not sent for full reports list
+
+        if (apiCall?.reports?.fetchReports) {
+          promises.push(
+            apiCall.reports.fetchReports(reportParams).then((res) => {
+              // Handle different response structures
+              return (
+                res?.data?.items ??
+                res?.data ??
+                res?.items ??
+                (Array.isArray(res) ? res : [])
+              );
+            })
+          );
+        } else if (accessToken) {
+          promises.push(
+            getReports(accessToken, reportParams).then((res) => {
+              return (
+                res?.data?.items ??
+                res?.data ??
+                res?.items ??
+                (Array.isArray(res) ? res : [])
+              );
+            })
+          );
+        } else {
+          promises.push(Promise.resolve([]));
         }
+      } else {
+        promises.push(Promise.resolve([]));
       }
 
-      const rawItems =
-        res?.data?.items ??
-        res?.data ??
-        res?.items ??
-        (Array.isArray(res) ? res : []);
+      // Logic for Fetching Wizard History (Previews)
+      if (activeTab === "all" || activeTab === "preview") {
+        // Wizard history limit is same as page size
+        const wizardLimit = limit;
+        // Note: Offset support for wizard history might vary, assuming it supports standard array slicing or params if API supports it.
+        // The provided getWizardHistory only takes limit. We might get duplicates if pagination isn't supported on backend for this endpoint.
+        // Assuming backend handles it or we accept the limitation as per "don't worry" instruction.
 
-      const filteredItems = Array.isArray(rawItems)
-        ? rawItems.filter(
-          (item) => (item?.status ?? "").toString().toLowerCase() !== "error"
-        )
+        if (accessToken) {
+          promises.push(
+            getWizardHistory(resolvedMerchantId, wizardLimit, offset)
+              .then((res) => {
+                const entries = res?.entries ?? res?.data ?? [];
+                // Filter for status: ready
+                return entries.filter((item) => item.status === "ready");
+              })
+              .catch((err) => {
+                console.error("Wizard history fetch failed", err);
+                return [];
+              })
+          );
+        } else {
+          promises.push(Promise.resolve([]));
+        }
+      } else {
+        promises.push(Promise.resolve([]));
+      }
+
+      const [reportsData, wizardData] = await Promise.all(promises);
+      reports = reportsData || [];
+      wizardItems = wizardData || [];
+
+      // Normalize Reports
+      const normalizedReports = Array.isArray(reports)
+        ? reports
+            .filter(
+              (item) =>
+                (item?.status ?? "").toString().toLowerCase() !== "error"
+            )
+            .map((item) => {
+              const createdDate = item?.created_at
+                ? new Date(item.created_at)
+                : null;
+              const monthLabel = createdDate
+                ? createdDate.toLocaleDateString("en-US", {
+                    month: "long",
+                    year: "numeric",
+                  })
+                : "Unknown Date";
+
+              const score = item?.score ?? "--";
+              const savingsRaw = item?.savings_estimate_usd;
+              const savingsFormatted =
+                savingsRaw != null
+                  ? new Intl.NumberFormat("en-US", {
+                      style: "currency",
+                      currency: "USD",
+                      maximumFractionDigits: 0,
+                    }).format(savingsRaw) + "/year"
+                  : "--";
+
+              const isPreview = item?.preview_only === true;
+              let statusLabel = "";
+              let statusColor = "";
+
+              if (isPreview) {
+                statusLabel = "Preview Only";
+                statusColor = "bg-yellow-100 text-yellow-700";
+              } else {
+                const paidAmount = item?.price_paid_cents
+                  ? item.price_paid_cents / 100
+                  : 0;
+                statusLabel =
+                  paidAmount > 0
+                    ? `$${paidAmount.toLocaleString()} paid`
+                    : "Paid";
+                statusColor = "bg-green-100 text-green-700";
+              }
+
+              const actions = [];
+              const hasFullPdf = item?.exports?.full_pdf != null;
+
+              if (hasFullPdf) {
+                actions.push("View Report");
+                actions.push("Download PDF");
+              }
+
+              return {
+                raw: item,
+                id: item?.id ?? item?.report_id ?? item?.uuid,
+                month: monthLabel,
+                score: score,
+                savings: savingsFormatted,
+                status: statusLabel,
+                statusColor: statusColor,
+                badge: item?.badge ?? null,
+                actions,
+                metrics: null,
+                createdAt: createdDate,
+              };
+            })
         : [];
 
-      const normalized = filteredItems.map((item) => {
-        // Validation / Formatting
-        const createdDate = item?.created_at
-          ? new Date(item.created_at)
-          : null;
-        const monthLabel = createdDate
-          ? createdDate.toLocaleDateString("en-US", {
-            month: "long",
-            year: "numeric",
+      // Normalize Wizard Items
+      const normalizedWizard = Array.isArray(wizardItems)
+        ? wizardItems.map((item) => {
+            const completedDate = item?.completed_at
+              ? new Date(item.completed_at)
+              : new Date();
+            const monthLabel = completedDate
+              ? completedDate.toLocaleDateString("en-US", {
+                  month: "long",
+                  year: "numeric",
+                })
+              : "Unknown Date";
+
+            // Kpis mapping
+            const score = item?.kpis?.transactions_analyzed ?? "--";
+            const savingsRaw = item?.kpis?.volume_usd;
+            const savingsFormatted =
+              savingsRaw != null
+                ? new Intl.NumberFormat("en-US", {
+                    style: "currency",
+                    currency: "USD",
+                    maximumFractionDigits: 0,
+                  }).format(savingsRaw)
+                : "--";
+
+            const price = item?.price_quote?.amount_cents
+              ? item.price_quote.amount_cents / 100
+              : 0;
+
+            return {
+              raw: item,
+              id: item?.wizard_session_id ?? item?.audit_run_id,
+              month: monthLabel,
+              score: score, // Transactions Analyzed
+              savings: savingsFormatted, // Volume USD
+              status: "Preview Only",
+              statusColor: "bg-yellow-100 text-yellow-700",
+              badge: item?.classification?.label || "Preview",
+              actions: [`Purchase Report - $${price.toLocaleString()}`],
+              metrics: null,
+              createdAt: completedDate,
+              isWizard: true, // Marker
+              wizardSessionId: item?.wizard_session_id,
+            };
           })
-          : "Unknown Date";
+        : [];
 
-        const score = item?.score ?? "--";
-        const savingsRaw = item?.savings_estimate_usd;
-        const savingsFormatted =
-          savingsRaw != null
-            ? new Intl.NumberFormat("en-US", {
-              style: "currency",
-              currency: "USD",
-              maximumFractionDigits: 0,
-            }).format(savingsRaw) + "/year"
-            : "--";
-
-        // Badges
-        const isPreview = item?.preview_only === true;
-        let statusLabel = "";
-        let statusColor = "";
-
-        if (isPreview) {
-          statusLabel = "Preview Only";
-          statusColor = "bg-yellow-100 text-yellow-700";
-        } else {
-          // Show "$1,500 paid" (or derived amount)
-          const paidAmount = item?.price_paid_cents
-            ? item.price_paid_cents / 100
-            : 0;
-          statusLabel =
-            paidAmount > 0
-              ? `$${paidAmount.toLocaleString()} paid`
-              : "Paid";
-          statusColor = "bg-green-100 text-green-700";
+      // Merge and Sort
+      const mergedItems = [...normalizedReports, ...normalizedWizard].sort(
+        (a, b) => {
+          return (b.createdAt || 0) - (a.createdAt || 0);
         }
+      );
 
-        // Actions
-        const actions = [];
-        const hasFullPdf = item?.exports?.full_pdf != null;
+      // Always update the report list with current data (even if empty)
+      setReportList(mergedItems);
 
-        if (isPreview) {
-          // "Purchase Report - $1,500"
-          // User said Amount: price_paid_cents / 100
-          // If price_paid_cents is the PRICE, we use it.
-          const price = item?.price_paid_cents
-            ? item.price_paid_cents / 100
-            : 1500; // Fallback if data missing? existing code had 1500 default
-          actions.push(`Purchase Report - $${price.toLocaleString()}`);
-        }
-
-        // View / Download
-        if (hasFullPdf) {
-          actions.push("View Report");
-          actions.push("Download PDF");
-        }
-
-        // If no actions and not preview, at least allow View if we have an ID? 
-        // User requirements were specific: "Show when exports.full_pdf is not null".
-        // If strictly following user, we only add if hasFullPdf. 
-        // However, if Paid but no PDF yet generated (processing?), user didn't specify. 
-        // I will stick to user reqs.
-
-        return {
-          raw: item,
-          id: item?.id ?? item?.report_id ?? item?.uuid,
-          month: monthLabel,
-          score: score,
-          savings: savingsFormatted,
-          status: statusLabel,
-          statusColor: statusColor,
-          badge: item?.badge ?? null, // preserve if any other badges exist? User didn't specify "badge" field on UI, just status badging.
-          actions,
-          metrics: null, // Force use of Score/Savings layout
-        };
-      });
-
-      setReportList(normalized);
-
-      const meta =
-        res?.meta ??
-        res?.data?.meta ??
-        res?.pagination ??
-        res?.data?.pagination ??
-        {};
-      const totalCount =
-        meta?.total ??
-        meta?.count ??
-        meta?.total_count ??
-        meta?.records ??
-        null;
-      const totalPagesFromMeta =
-        meta?.total_pages ??
-        meta?.totalPages ??
-        meta?.pages ??
-        (totalCount ? Math.max(1, Math.ceil(totalCount / limit)) : null);
-      const rawHasNext =
-        meta?.has_next ??
-        meta?.hasNext ??
-        (typeof meta?.next !== "undefined" ? Boolean(meta.next) : undefined);
-      const resolvedHasNext =
-        typeof rawHasNext === "boolean"
-          ? rawHasNext
-          : filteredItems.length === limit;
+      // Pagination updates - improved logic
+      // Check if either source returned data equal to the limit (suggesting more pages exist)
+      const reportsHasMore = reports.length >= limit;
+      const wizardHasMore = wizardItems.length >= limit;
+      const hasMore = reportsHasMore || wizardHasMore;
 
       setPaginationInfo({
-        totalPages:
-          totalPagesFromMeta ??
-          (resolvedHasNext
-            ? Math.max(currentPage + 1, 1)
-            : Math.max(currentPage, 1)),
-        hasNext: resolvedHasNext,
+        totalPages: hasMore ? currentPage + 1 : currentPage,
+        hasNext: hasMore,
       });
 
-      if (!normalized.length) {
+      if (!mergedItems.length) {
         if (!toastShownRef.current) {
           toast.error("No Report Found!");
           toastShownRef.current = true;
@@ -271,12 +346,12 @@ export default function MyReports() {
           ...prev,
           monitoring: {
             ...prev.monitoring,
-            reports: res,
+            reports: mergedItems,
           },
         }));
       }
 
-      return res;
+      return mergedItems;
     } catch (err) {
       console.error("fetchReports error:", err);
       return null;
@@ -285,20 +360,75 @@ export default function MyReports() {
 
   const purchaseReport = async (reportId, payload = {}) => {
     try {
-      // adapt payload to the shared helper's expected shape
+      let paymentMethodId = payload.paymentMethodId;
+
+      // If no payment method provided, fetch default
+      if (!paymentMethodId) {
+        // Check store first
+        const storeMethods = apiCall?.billing?.paymentMethods;
+        const defaultMethod = storeMethods?.find(
+          (m) => m.is_default || m.default
+        );
+
+        if (defaultMethod) {
+          paymentMethodId = defaultMethod.id;
+        } else {
+          // Fetch from API
+          const tokenData = localStorage.getItem("tokens");
+          const accessToken = tokenData
+            ? JSON.parse(tokenData)?.access_token?.trim()
+            : null;
+          if (accessToken) {
+            const methods = await getBillingPaymentMethods(accessToken);
+            const fetchedDefault = Array.isArray(methods.items)
+              ? methods.items.find((m) => m.is_default || m.default)
+              : null;
+            if (fetchedDefault) {
+              paymentMethodId = fetchedDefault.id;
+            } else if (Array.isArray(methods.items) && methods.items.length > 0) {
+              // Fallback to first if no default? Or user must have default.
+              paymentMethodId = methods[0].id;
+            }
+          }
+        }
+      }
+
+      if (!paymentMethodId) {
+        toast.error(
+          "No default payment method found. Please add one in Billing."
+        );
+        return null;
+      }
+
       const body = {
-        wizardSessionId: payload.wizardSessionId || null,
-        email: payload.email || "",
-        paymentMethodId: payload.paymentMethodId || null,
-        licenseAccepted: payload.licenseAccepted || false,
-        traceId: payload.traceId || reportId,
+        wizard_session_id: payload.wizardSessionId,
+        email: user?.email || payload.email || "",
+        payment_method_id: paymentMethodId,
+        license_accepted: true,
       };
+
       let XIOGuardToken = "dev-token";
       const res = await apiPurchaseReport(body, XIOGuardToken);
-      console.log("apiPurchaseReport response:", res);
+
+      if (res && !res.detail) {
+        toast.success("Purchase successful!");
+        // Redirect to the purchased report
+        if (res.report_id) {
+          router.push(`/dashboard/report/${res.report_id}`);
+        } else {
+          // Fallback: refresh reports if no report_id
+          setTimeout(() => {
+            fetchReports(currentPage);
+          }, 1500);
+        }
+      } else if (res?.detail) {
+        toast.error(res.detail);
+      }
+
       return res;
     } catch (err) {
       console.error("purchaseReport error:", err);
+      toast.error("Purchase failed");
       return null;
     }
   };
@@ -405,6 +535,7 @@ export default function MyReports() {
       await exportReport(target.id ?? target.report_id, "flagged");
     } else if (action.startsWith("Purchase")) {
       await purchaseReport(target.id ?? target.report_id, {
+        wizardSessionId: target?.wizard_session_id,
         traceId: target.id ?? target.report_id,
         note: "initiated from UI",
       });
@@ -476,10 +607,11 @@ export default function MyReports() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-4 py-2 rounded-lg font-medium text-sm cursor-pointer transition-colors ${activeTab === tab.id
+                className={`px-4 py-2 rounded-lg font-medium text-sm cursor-pointer transition-colors ${
+                  activeTab === tab.id
                     ? "bg-accent text-white"
                     : "text-gray-600 hover:text-gray-900 bg-gray-200"
-                  }`}
+                }`}
               >
                 {tab.label}
               </button>
@@ -556,22 +688,26 @@ export default function MyReports() {
                       <div className="flex flex-col sm:flex-row sm:items-baseline gap-8 mb-3">
                         <div>
                           <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">
-                            Score
+                            {report.isWizard
+                              ? "Transactions Analyzed"
+                              : "Score"}
                           </p>
                           <p className="text-xl sm:text-2xl font-bold text-gray-900">
                             {report.score}
-                            <span>{report.score === "--" ? "" : "/100"}</span>
+                            {!report.isWizard && (
+                              <span>{report.score === "--" ? "" : "/100"}</span>
+                            )}
                           </p>
                         </div>
                         <div>
                           <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">
-                            Savings
+                            {report.isWizard ? "Volume USD" : "Savings"}
                           </p>
                           <p className="text-xl sm:text-2xl font-bold text-accent">
                             {report.savings}
                           </p>
                         </div>
-                        {report.badge && (
+                        {report.badge && !report.isWizard && (
                           <div className="text-sm text-gray-500 sm:ml-4 sm:mt-2">
                             {report.badge}
                           </div>
@@ -600,12 +736,13 @@ export default function MyReports() {
                   {report.actions.map((action, idx) => (
                     <button
                       key={`${report.id}-${idx}`}
-                      className={`px-5 py-2.5 rounded-md cursor-pointer font-medium text-sm transition-colors ${action.includes("Purchase")
+                      className={`px-5 py-2.5 rounded-md cursor-pointer font-medium text-sm transition-colors ${
+                        action.includes("Purchase")
                           ? "bg-accent hover:bg-accent/90 text-white"
                           : action.includes("View")
-                            ? "bg-accent hover:bg-accent/90 text-white"
-                            : "border border-gray-300 text-gray-700 hover:bg-gray-50"
-                        }`}
+                          ? "bg-accent hover:bg-accent/90 text-white"
+                          : "border border-gray-300 text-gray-700 hover:bg-gray-50"
+                      }`}
                       onClick={() => handleAction(action, report)}
                     >
                       {action}

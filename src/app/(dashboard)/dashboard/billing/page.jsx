@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
+import { toast } from "react-hot-toast";
 import { BillingHeader } from "@/components/dashboard/billing/billing-header";
 import { BillingHistoryCard } from "@/components/dashboard/billing/billing-history-card";
 import { CurrentPlanCard } from "@/components/dashboard/billing/current-plan-card";
@@ -13,6 +15,35 @@ export default function BillingPage() {
   const billingApi = apiCall?.billing;
   const hasFetchedRef = useRef(false);
   const [plans, setPlans] = useState([]);
+  const searchParams = useSearchParams();
+  const router = useRouter();
+
+  useEffect(() => {
+    const paymentSuccess = searchParams.get("payment_success");
+    const error = searchParams.get("error");
+    const refresh = async () => {
+      await billingApi?.fetchPaymentMethods?.(false);
+    };
+
+    if (paymentSuccess === "true") {
+      toast.success("Payment method added successfully");
+      refresh();
+      const newParams = new URLSearchParams(searchParams.toString());
+      newParams.delete("payment_success");
+      newParams.delete("success");
+      router.replace(`/dashboard/billing?${newParams.toString()}`, {
+        scroll: false,
+      });
+    } else if (error === "payment_failed") {
+      toast.error("Failed to add payment method");
+      const newParams = new URLSearchParams(searchParams.toString());
+      newParams.delete("error");
+      newParams.delete("success");
+      router.replace(`/dashboard/billing?${newParams.toString()}`, {
+        scroll: false,
+      });
+    }
+  }, [searchParams, router, billingApi]);
 
   useEffect(() => {
     if (!billingApi || hasFetchedRef.current) return;
