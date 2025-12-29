@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import Image from "next/image";
@@ -13,6 +13,12 @@ import { useRouter } from "next/navigation";
 
 export default function SignUpPage() {
   const router = useRouter();
+
+  // Set page title
+  useEffect(() => {
+    document.title = "TrueRate | Sign Up";
+  }, []);
+
   const [password, setPassword] = useState("");
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [showRequirements, setShowRequirements] = useState(false);
@@ -48,7 +54,9 @@ export default function SignUpPage() {
     }
     if (response?.user_id) {
       localStorage.setItem("signup_details", JSON.stringify(response));
-      toast.success("Email Sent Successfully! Please verify your email to Login.");
+      toast.success(
+        "Email Sent Successfully! Please verify your email to Login."
+      );
       loader.hide();
       router.push("/signin");
       return;

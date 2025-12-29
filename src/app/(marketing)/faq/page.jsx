@@ -6,6 +6,10 @@ import FAQTrialsDemo from "@/components/faq/faq-trials-demos";
 import Navbar from "@/components/landing/navbar";
 import Footer from "@/components/landing/footer";
 
+export const metadata = {
+  title: "TrueRate | FAQ",
+};
+
 export default function Faq() {
   return (
     <main className="min-h-screen bg-background">

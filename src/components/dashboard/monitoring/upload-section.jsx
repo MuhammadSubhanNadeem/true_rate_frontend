@@ -4,7 +4,7 @@ export default function UploadSection({
   ctaLabel,
   onCta,
 }) {
-  const resolvedDueText = dueText ?? "Due: Nov 1, 2025";
+  const resolvedDueText = dueText ?? "Due: --";
   const resolvedDescription =
     description ?? "Required for next savings update.";
   const resolvedCtaLabel = ctaLabel ?? "Upload October Data";

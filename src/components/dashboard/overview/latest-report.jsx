@@ -16,6 +16,7 @@ export function LatestReport({ report, isLoading }) {
         year: "numeric",
       })
     : "--";
+  const topOptimizations = report?.issues;
 
   // Score Logic - Use score from list item (already merged in page.jsx)
   const score = report?.score ?? 0;
@@ -108,7 +109,7 @@ export function LatestReport({ report, isLoading }) {
           {/* Report Item */}
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <p className="text-gray-700 text-sm sm:text-base">
-              TrustRate Score
+              TrueRate Score
             </p>
             <p className="text-lg sm:text-xl font-bold text-black flex items-center gap-4">
               <span className="relative w-20 h-2 rounded-2xl bg-accent/20 inline-block overflow-hidden">
@@ -185,29 +186,17 @@ export function LatestReport({ report, isLoading }) {
 
           {/* Items - Static as requested */}
           <div className="space-y-2.5">
-            <div className="py-2 px-4 bg-gray-100 flex items-center justify-between rounded-md">
-              <p className="flex gap-3 items-center text-sm text-gray-700">
-                <span className="w-2 h-2 rounded-full bg-red-400" />
-                <span>Level 2/3 Data</span>
-              </p>
-              <p className="text-black font-semibold">$21,000/mo</p>
-            </div>
-
-            <div className="py-2 px-4 bg-gray-100 flex items-center justify-between rounded-md">
-              <p className="flex gap-3 items-center text-sm text-gray-700">
-                <span className="w-2 h-2 rounded-full bg-accent" />
-                <span>Capture Timing</span>
-              </p>
-              <p className="text-black font-semibold">$13,000/mo</p>
-            </div>
-
-            <div className="py-2 px-4 bg-gray-100 flex items-center justify-between rounded-md">
-              <p className="flex gap-3 items-center text-sm text-gray-700">
-                <span className="w-2 h-2 rounded-full bg-blue-400" />
-                <span>API/COP Validation</span>
-              </p>
-              <p className="text-black font-semibold">$10,000/mo</p>
-            </div>
+            {topOptimizations?.map((eachOptimization) => {
+              return (
+                <div className="py-2 px-4 bg-gray-100 flex items-center justify-between rounded-md">
+                  <p className="flex gap-3 items-center text-sm text-gray-700">
+                    <span className={`w-2 h-2 rounded-full bg-red-400 ${eachOptimization?.severity === "High" ? "bg-red-400" : eachOptimization?.severity === "Medium" ? "bg-yellow-400" : "bg-green-400"}`} />
+                    <span>{eachOptimization?.description}</span>
+                  </p>
+                  {/* <p className="text-black font-semibold">$21,000/mo</p> */}
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>

@@ -2,6 +2,10 @@ import Footer from "@/components/landing/footer";
 import Navbar from "@/components/landing/navbar";
 import React from "react";
 
+export const metadata = {
+  title: "TrueRate | Terms of Service",
+};
+
 export default function Terms() {
   return (
     <main className="min-h-screen bg-white">

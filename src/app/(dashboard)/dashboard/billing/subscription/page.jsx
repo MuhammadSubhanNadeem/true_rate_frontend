@@ -41,6 +41,11 @@ export default function ManageSubscription() {
   const plans = billingApi?.plans || [];
   const subscription = billingApi?.subscription;
 
+  // Set page title
+  useEffect(() => {
+    document.title = "TrueRate | Dashboard | Subscription";
+  }, []);
+
   useEffect(() => {
     if (billingApi && !subscription) {
       billingApi.fetchSubscription?.();

@@ -2,6 +2,10 @@ import ContactForm from "@/components/contact/contactForm";
 import Footer from "@/components/landing/footer";
 import Navbar from "@/components/landing/navbar";
 
+export const metadata = {
+  title: "TrueRate | Contact",
+};
+
 export default function Home() {
   return (
     <div className="w-full h-screen bg-[#fffcf9] flex flex-col gap-20">

@@ -1,9 +1,17 @@
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
 
-export function NextUpload({ lastUploadDate }) {
+export function NextUpload({ lastUploadDate, nextUploadDate }) {
   const formattedLastUpload = lastUploadDate
     ? new Date(lastUploadDate).toLocaleDateString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      })
+    : "No previous upload";
+
+    const formattedNextUploadDate = nextUploadDate
+    ? new Date(nextUploadDate).toLocaleDateString("en-US", {
         month: "long",
         day: "numeric",
         year: "numeric",
@@ -31,7 +39,7 @@ export function NextUpload({ lastUploadDate }) {
             />
           </div>
           <div>
-            <p className="text-lg font-semibold text-black">November 1, 2025</p>
+            <p className="text-lg font-semibold text-black">{formattedNextUploadDate}</p>
             <p className="text-xs text-gray-700 mb-1">
               Monthly monitoring upload
             </p>

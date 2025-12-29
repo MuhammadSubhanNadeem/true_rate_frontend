@@ -3,7 +3,7 @@ import { ChevronRight } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 
-export function QuickActions() {
+export function QuickActions({totalAvailableReports}) {
   const router = useRouter();
   const actions = [
     {
@@ -20,7 +20,7 @@ export function QuickActions() {
       height: 12,
       title: "View All Reports",
       redirect: "/dashboard/reports",
-      description: "5 reports available",
+      description: `${totalAvailableReports} reports available`,
     },
     {
       icon: "/dashboard/overview/action/question.svg",

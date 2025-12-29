@@ -6,6 +6,11 @@ import PricingTable from "@/components/check-out/pricing-table";
 import Footer from "@/components/landing/footer";
 import CheckoutFaq from "@/components/check-out/faq";
 import SecurityDataHandling from "@/components/check-out/security-data-handling";
+
+export const metadata = {
+  title: "TrueRate | Checkout",
+};
+
 export default function Checkout() {
   return (
     <div className="min-h-screen bg-white">

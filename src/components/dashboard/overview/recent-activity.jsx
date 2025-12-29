@@ -114,7 +114,7 @@ export function RecentActivity({ activities = [] }) {
             </div>
             <div className="flex-grow min-w-0">
               <p className="text-sm font-medium text-black truncate">
-                {activity.description}
+                {activity.title}
               </p>
               <p className="text-[10px] text-gray-500 mt-0.5">
                 {formatTime(activity.timestamp)}

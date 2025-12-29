@@ -1,7 +1,45 @@
 import Image from "next/image";
 import { FileUploadArea } from "./file-upload-area";
 
-export function MonthlyUploadSection() {
+function getMonthName(dateStr) {
+  if (!dateStr) return "";
+  const date = new Date(dateStr);
+  const extractedMonth = date.toLocaleDateString("en-US", {
+    month: "long",
+    timeZone: "UTC",
+  });
+  return extractedMonth === "Invalid Date" ? "" : extractedMonth;
+}
+
+function getMonthYear(dateStr) {
+  if (!dateStr) return "";
+  const date = new Date(dateStr);
+  const formatted = date.toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  return formatted === "Invalid Date" ? "" : formatted;
+}
+
+function formatDueDate(dateStr) {
+  if (!dateStr) return "--";
+  const date = new Date(dateStr);
+  const formatted = date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  return formatted === "Invalid Date" ? "--" : formatted;
+}
+
+export function MonthlyUploadSection({ monitoringReport }) {
+  const windowInfo = monitoringReport?.window;
+  const monthName = getMonthName(windowInfo?.start_date) || "October";
+  const monthYear = getMonthYear(windowInfo?.start_date) || "October 2025";
+  const dueDate = formatDueDate(windowInfo?.end_date);
+
   return (
     <div className="bg-white border border-gray-200 rounded-lg p-6 sm:p-8">
       <div>
@@ -16,7 +54,7 @@ export function MonthlyUploadSection() {
           </div>
           <div className="flex flex-col items-start justify-center gap-1">
             <h3 className="text-lg sm:text-xl font-semibold text-black">
-              Monthly Upload - October 2025
+              Monthly Upload - {monthYear}
             </h3>
             <span className="inline-block bg-orange-500/15 text-orange-800 text-xs sm:text-sm font-medium px-2.5 py-0.5 rounded">
               Due Soon
@@ -27,16 +65,16 @@ export function MonthlyUploadSection() {
 
       <div className="mb-6">
         <p className="text-black font-medium text-sm sm:text-base mb-1">
-          Upload Due: Nov 1, 2025
+          Upload Due: {dueDate}
         </p>
         <p className="text-gray-700 text-xs sm:text-sm">
-          Upload your October transaction CSV to calculate this month's verified
-          savings.
+          Upload your {monthName} transaction CSV to calculate this month's
+          verified savings.
         </p>
       </div>
 
       <FileUploadArea
-        title="Drag & Drop October CSV"
+        title={`Drag & Drop ${monthName} CSV`}
         subtitle="Choose File or drag & drop"
       />
 

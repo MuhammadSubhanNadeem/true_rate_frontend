@@ -7,9 +7,7 @@ export default function DashboardLayout({ children }) {
       <DashboardNavbar />
       <div className="flex flex-1 overflow-hidden">
         <DashboardSideBar />
-        <main className="flex-1 overflow-y-auto bg-background">
-          {children}
-        </main>
+        <main className="flex-1 overflow-y-auto bg-background">{children}</main>
       </div>
     </div>
   );

@@ -7,8 +7,14 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
+import { useEffect } from "react";
 
 export default function SupportPage() {
+  // Set page title
+  useEffect(() => {
+    document.title = "TrueRate | Dashboard | Support";
+  }, []);
+
   const faqs = [
     {
       id: "item-1",
@@ -111,7 +117,7 @@ export default function SupportPage() {
       <div className="w-full bg-white">
         <div className="full mx-auto">
           <p className="text-center text-gray-700 text-sm">
-            © 2025 Trueflate Solutions. All rights reserved.
+            © 2025 TrueRate Solutions. All rights reserved.
           </p>
         </div>
       </div>

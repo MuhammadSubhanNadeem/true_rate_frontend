@@ -2,6 +2,10 @@ import { Button } from "@/components/ui/button";
 import { Mail, Printer, Download } from "lucide-react";
 import Image from "next/image";
 
+export const metadata = {
+  title: "TrueRate | Dashboard | Invoice",
+};
+
 export default async function InvoicePage({ params }) {
   const { invoice_id } = await params;
 

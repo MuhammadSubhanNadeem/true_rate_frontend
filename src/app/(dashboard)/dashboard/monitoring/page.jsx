@@ -75,7 +75,10 @@ const parseMonthLabel = (label) => {
 const toMonthParam = (label) => {
   const parsed = parseMonthLabel(label);
   return parsed
-    ? `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, "0")}`
+    ? `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(
+        2,
+        "0"
+      )}`
     : null;
 };
 const getPreviousMonthLabel = (label) => {
@@ -247,16 +250,19 @@ const toCategories = (report) => {
 
 const toSummary = (report, fallbackLabel) => {
   const windowInfo = report?.window;
-  const monthLabel =
-    windowInfo?.month
-      ? formatMonthLabel(new Date(`${windowInfo.month}-01T00:00:00`))
-      : fallbackLabel;
+  const monthLabel = windowInfo?.month
+    ? formatMonthLabel(new Date(`${windowInfo.month}-01T00:00:00`))
+    : fallbackLabel;
 
   return {
-    title: monthLabel ? `Monitoring Window – ${monthLabel}` : "Monitoring Window",
+    title: monthLabel
+      ? `Monitoring Window – ${monthLabel}`
+      : "Monitoring Window",
     description:
       windowInfo?.start_date && windowInfo?.end_date
-        ? `Covering ${new Date(windowInfo.start_date).toLocaleDateString("en-US")} to ${new Date(windowInfo.end_date).toLocaleDateString("en-US")}`
+        ? `Covering ${new Date(windowInfo.start_date).toLocaleDateString(
+            "en-US"
+          )} to ${new Date(windowInfo.end_date).toLocaleDateString("en-US")}`
         : "Monthly monitoring insights",
     buttonLabel: "View Detailed Report",
     href: null,
@@ -270,9 +276,9 @@ const formatDueText = (value) => {
 };
 function getMonthName(dateStr) {
   const date = new Date(dateStr);
-  let extractedMonth = date.toLocaleDateString('en-US', { 
-    month: 'long', // Use 'short' if you want "Nov", 'long' for "November"
-    timeZone: 'UTC' // Prevents date shifting to previous day
+  let extractedMonth = date.toLocaleDateString("en-US", {
+    month: "long", // Use 'short' if you want "Nov", 'long' for "November"
+    timeZone: "UTC", // Prevents date shifting to previous day
   });
   return extractedMonth == "Invalid Date" ? "" : extractedMonth;
 }
@@ -284,7 +290,8 @@ const toNextUpload = (report) => {
   return {
     dueText: formatDueText(upcoming.end_date) ?? null,
     description: upcoming.description ?? null,
-    ctaLabel: `Upload ${getMonthName(upcoming.start_date)} Data` ?? "Upload Data",
+    ctaLabel:
+      `Upload ${getMonthName(upcoming.start_date)} Data` ?? "Upload Data",
     href: upcoming.action_url ?? null,
   };
 };
@@ -300,8 +307,12 @@ export default function MonitoringDashboard() {
   const [isMonitoringLoading, setIsMonitoringLoading] = useState(false);
   const monitoringReport = apiCall?.monitoring?.monitoring_report;
   const monitoringError = apiCall?.monitoring?.error;
-  const fetchMonitoringReport =
-    apiCall?.monitoring?.fetchMonitoringReport;
+  const fetchMonitoringReport = apiCall?.monitoring?.fetchMonitoringReport;
+
+  // Set page title
+  useEffect(() => {
+    document.title = "TrueRate | Dashboard | Monitoring";
+  }, []);
 
   useEffect(() => {
     if (monitoringError && monitoringError !== lastErrorToastRef.current) {
@@ -313,10 +324,7 @@ export default function MonitoringDashboard() {
   }, [monitoringError]);
 
   useEffect(() => {
-    if (
-      !user?.merchant_id ||
-      typeof fetchMonitoringReport !== "function"
-    ) {
+    if (!user?.merchant_id || typeof fetchMonitoringReport !== "function") {
       return;
     }
 

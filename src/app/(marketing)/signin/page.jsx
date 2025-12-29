@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { AiFillEye, AiFillEyeInvisible } from "react-icons/ai";
@@ -15,6 +15,14 @@ import ForgotPasswordDialog from "@/components/auth/forgot-password-dialog";
 
 export default function SignInPage() {
   const { setUser } = useStore();
+
+  // Set page title
+  useEffect(() => {
+    document.title = "TrueRate | Sign In";
+    // Reset loader state to ensure no stuck loaders from auth failures
+    loader.reset();
+  }, []);
+
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [showMfaDialog, setShowMfaDialog] = useState(false);

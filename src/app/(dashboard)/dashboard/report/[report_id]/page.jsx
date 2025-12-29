@@ -26,13 +26,20 @@ export default function ViewReport() {
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  // Set page title
+  useEffect(() => {
+    document.title = "TrueRate | Dashboard | Report";
+  }, []);
+
   useEffect(() => {
     if (!reportId) return;
 
     const fetchReport = async () => {
       try {
         const tokenData = localStorage.getItem("tokens");
-        const accessToken = tokenData ? JSON.parse(tokenData)?.access_token?.trim() : null;
+        const accessToken = tokenData
+          ? JSON.parse(tokenData)?.access_token?.trim()
+          : null;
 
         if (!accessToken) {
           toast.error("Not authenticated");
@@ -64,7 +71,9 @@ export default function ViewReport() {
     try {
       // Get access token from localStorage
       const tokenData = localStorage.getItem("tokens");
-      const accessToken = tokenData ? JSON.parse(tokenData)?.access_token?.trim() : null;
+      const accessToken = tokenData
+        ? JSON.parse(tokenData)?.access_token?.trim()
+        : null;
 
       if (!accessToken) {
         toast.error("Not authenticated");
@@ -73,14 +82,18 @@ export default function ViewReport() {
 
       let res;
       if (type === "pdf") res = await exportReportPdf(reportId, accessToken);
-      else if (type === "csv") res = await exportReportCsv(reportId, accessToken);
-      else if (type === "flagged") res = await exportFlaggedCsv(reportId, accessToken);
+      else if (type === "csv")
+        res = await exportReportCsv(reportId, accessToken);
+      else if (type === "flagged")
+        res = await exportFlaggedCsv(reportId, accessToken);
 
       if (res instanceof Blob) {
         const url = window.URL.createObjectURL(res);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `report-${reportId}-${type}.${type === "pdf" ? "pdf" : "csv"}`;
+        a.download = `report-${reportId}-${type}.${
+          type === "pdf" ? "pdf" : "csv"
+        }`;
         document.body.appendChild(a);
         a.click();
         window.URL.revokeObjectURL(url);
@@ -107,12 +120,12 @@ export default function ViewReport() {
 
     const fromFormatted = fromDate.toLocaleDateString("en-US", {
       month: "short",
-      day: "numeric"
+      day: "numeric",
     });
 
     const toFormatted = toDate.toLocaleDateString("en-US", {
       month: "short",
-      day: "numeric"
+      day: "numeric",
     });
 
     return `${fromFormatted} - ${toFormatted}`;
@@ -128,7 +141,8 @@ export default function ViewReport() {
 
   const findings = report?.issues || [];
 
-  const complianceData = report.summary_metrics?.level3_guardrails?.cedp_eligibility;
+  const complianceData =
+    report.summary_metrics?.level3_guardrails?.cedp_eligibility;
 
   const baselineData = report.baseline_metrics;
   const monitoringOfferData = report.monitoring_offer ?? {};
@@ -137,12 +151,16 @@ export default function ViewReport() {
     fullPdf: report.exports?.full_pdf,
     fullCsv: report.exports?.full_csv,
     flaggedCsv: report.exports?.flagged_csv,
-    expiresAt: report.exports?.expires_at
+    expiresAt: report.exports?.expires_at,
   };
 
   return (
     <div className="min-h-screen bg-white p-4 md:p-6 lg:p-8 w-full mt-10 md:mt-0">
-      <HeaderMetrics data={headerData} reportId={reportId} onDownload={handleDownload} />
+      <HeaderMetrics
+        data={headerData}
+        reportId={reportId}
+        onDownload={handleDownload}
+      />
       <hr className="w-full h-[2px] bg-gray-200 my-5" />
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2">

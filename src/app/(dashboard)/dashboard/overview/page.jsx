@@ -17,6 +17,12 @@ export default function OverviewPage() {
   const { user, apiCall, setApiCall } = useStore();
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [totalAvailableReports, setTotalAvailableReports] = useState(0);
+
+  // Set page title
+  useEffect(() => {
+    document.title = "TrueRate | Dashboard | Overview";
+  }, []);
 
   useEffect(() => {
     const fetchOverviewData = async () => {
@@ -59,7 +65,6 @@ export default function OverviewPage() {
             getMonitoringReport(accessToken), // Removed month param
             getReports(accessToken, {
               merchantId: user.merchant_id,
-              limit: 1,
               type: "full",
             }),
             getWizardHistory(user.merchant_id, 1),
@@ -74,7 +79,7 @@ export default function OverviewPage() {
         // Get full details for the latest report if available
         let latestReportMerged = null;
         const reportsList = reportsData?.items || [];
-
+        setTotalAvailableReports(reportsList?.length || 0);
         console.log("📋 Reports List Length:", reportsList.length);
         console.log("📋 First Report:", reportsList[0]);
 
@@ -207,14 +212,16 @@ export default function OverviewPage() {
   const metrics = monitoringData.data || {};
   const kpis = metrics.kpis || {};
   const compliance = metrics.compliance || {};
+  console.log(apiCall?.monitoring);
 
   const recentReports = apiCall?.monitoring?.recentReports || [];
   const latestReport = apiCall?.monitoring?.latestReport || null;
   const fullReportLoading = apiCall?.monitoring?.fullReportLoading || false;
-  const uploadHistory = apiCall?.monitoring?.uploadHistory || {};
+  const uploadHistory = apiCall?.monitoring?.metrics?.data?.window || {};
   const activities = apiCall?.monitoring?.activities?.items || [];
 
-  const lastUploadDate = uploadHistory.entries?.[0]?.completed_at || null;
+  const nextUploadDate = uploadHistory.end_date || null;
+  const lastUploadDate = uploadHistory.start_date || null;
 
   return (
     <main className="min-h-screen bg-gray-100 p-4 md:p-6 lg:p-8 w-full">
@@ -322,8 +329,11 @@ export default function OverviewPage() {
           {/* Middle Column (QuickActions + NextUpload side by side) */}
           <div className="xl:col-span-2 space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <QuickActions />
-              <NextUpload lastUploadDate={lastUploadDate} />
+              <QuickActions totalAvailableReports={totalAvailableReports} />
+              <NextUpload
+                lastUploadDate={lastUploadDate}
+                nextUploadDate={nextUploadDate}
+              />
             </div>
           </div>
 

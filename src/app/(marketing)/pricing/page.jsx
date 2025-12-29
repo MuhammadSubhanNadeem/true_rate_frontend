@@ -9,6 +9,10 @@ import Footer from "@/components/landing/footer";
 import PlatformPricing from "@/components/pricing_v2/platform-pricing";
 import PricingPlans from "@/components/pricing_v2/pricing-plans";
 
+export const metadata = {
+  title: "TrueRate | Pricing",
+};
+
 export default function Page() {
   return (
     <main className="w-full">

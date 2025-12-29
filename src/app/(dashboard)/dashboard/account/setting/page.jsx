@@ -11,6 +11,11 @@ import { useCallback, useEffect } from "react";
 export default function AccountSettings() {
   const { apiCall } = useStore();
 
+  // Set page title
+  useEffect(() => {
+    document.title = "TrueRate | Dashboard | Account Settings";
+  }, []);
+
   return (
     <div className="min-h-screen bg-gray-100 p-4 md:p-6 lg:p-8 w-full">
       <div className="w-full mx-auto">

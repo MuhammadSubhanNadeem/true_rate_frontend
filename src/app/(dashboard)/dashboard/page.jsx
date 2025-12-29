@@ -11,6 +11,11 @@ function DashboardContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
+  // Set page title
+  useEffect(() => {
+    document.title = "TrueRate | Dashboard";
+  }, []);
+
   useEffect(() => {
     const success = searchParams.get("success");
     const error = searchParams.get("error");

@@ -40,19 +40,19 @@ export function PerformanceTrend() {
       {/* Stats Row */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5 pb-5 items-center justify-center">
         <div className="flex flex-col items-center justify-center">
-          <p className="text-3xl font-bold text-orange-500">+$185K</p>
+          <p className="text-3xl font-bold text-orange-500">$0</p>
           <p className="text-xs text-muted-foreground mb-1">
             Total Savings (6mo)
           </p>
         </div>
         <div className="flex flex-col items-center justify-center">
-          <p className="text-3xl font-bold text-green-500">73 → 86</p>
+          <p className="text-3xl font-bold text-green-500">0 → 0</p>
           <p className="text-xs text-muted-foreground mb-1">
             Score Improvement
           </p>
         </div>
         <div className="flex flex-col items-center justify-center">
-          <p className="text-3xl font-bold text-red-500">-0.34%</p>
+          <p className="text-3xl font-bold text-red-500">0%</p>
           <p className="text-xs text-muted-foreground mb-1">Rate Reduction</p>
         </div>
       </div>

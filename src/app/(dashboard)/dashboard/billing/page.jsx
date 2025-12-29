@@ -18,6 +18,11 @@ export default function BillingPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
+  // Set page title
+  useEffect(() => {
+    document.title = "TrueRate | Dashboard | Billing";
+  }, []);
+
   useEffect(() => {
     const paymentSuccess = searchParams.get("payment_success");
     const error = searchParams.get("error");

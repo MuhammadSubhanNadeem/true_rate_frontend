@@ -76,6 +76,12 @@ export default function MyReports() {
   }, [showCalendar]);
 
   const PAGE_SIZE = 3;
+
+  // Set page title
+  useEffect(() => {
+    document.title = "TrueRate | Dashboard | Reports";
+  }, []);
+
   const tabs = [
     { id: "all", label: "All Reports" },
     { id: "full", label: "Full Reports Only" },
@@ -385,7 +391,10 @@ export default function MyReports() {
               : null;
             if (fetchedDefault) {
               paymentMethodId = fetchedDefault.id;
-            } else if (Array.isArray(methods.items) && methods.items.length > 0) {
+            } else if (
+              Array.isArray(methods.items) &&
+              methods.items.length > 0
+            ) {
               // Fallback to first if no default? Or user must have default.
               paymentMethodId = methods[0].id;
             }

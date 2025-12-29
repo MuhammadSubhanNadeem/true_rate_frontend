@@ -2144,6 +2144,7 @@ export function MainStore({ children }) {
           completeStripeConnection();
         } catch (error) {
           console.error("Auth initialization failed:", error);
+          loader.hide(); // Ensure loader is hidden on error
           setIsLoading(false);
         }
       }
@@ -2219,6 +2220,9 @@ function getTokens() {
 
 // Helper function to clear authentication
 function clearAuth(router) {
+  // Reset loader to prevent it from persisting on signin page
+  // Using reset() instead of hide() to ensure complete cleanup even if multiple show() were called
+  loader.reset();
   localStorage.removeItem("tokens");
   localStorage.removeItem("user");
   document.cookie = "isSignin=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";

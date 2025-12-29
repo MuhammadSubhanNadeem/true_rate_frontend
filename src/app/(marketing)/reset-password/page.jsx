@@ -17,6 +17,11 @@ function ResetPasswordContent() {
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
 
+  // Set page title
+  useEffect(() => {
+    document.title = "TrueRate | Reset Password";
+  }, []);
+
   useEffect(() => {
     const verifyToken = async () => {
       if (!token) {
