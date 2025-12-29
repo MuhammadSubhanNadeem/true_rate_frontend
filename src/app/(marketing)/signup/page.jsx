@@ -45,7 +45,7 @@ export default function SignUpPage() {
     }
     delete registerData.confirm_password;
     let response = await registerProfile(registerData);
-    console.log(response);
+    // console.log(response);
 
     if (response?.status === 409) {
       toast.error(response?.detail);

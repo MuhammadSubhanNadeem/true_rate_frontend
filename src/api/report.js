@@ -16,7 +16,7 @@ export const getReports = async (accessToken, filters = {}) => {
   params.append("limit", (filters.limit || 50).toString());
   params.append("offset", (filters.offset || 0).toString());
 
-  console.log(params.toString(), "params");
+  // console.log(params.toString(), "params");
 
   return apiFetch(`/portal/reports?${params.toString()}`, {
     headers: {

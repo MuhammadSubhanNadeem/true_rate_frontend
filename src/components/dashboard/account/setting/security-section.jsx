@@ -13,7 +13,7 @@ export default function SecuritySection({ security, sessions }) {
   const [isDisable2FAOpen, setIsDisable2FAOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   useEffect(() => {
-    console.log(security, sessions);
+    // console.log(security, sessions);
   }, [security]);
   function enable2FAHandler() {
     const secret = speakeasy.generateSecret({ length: 20 }).base32;

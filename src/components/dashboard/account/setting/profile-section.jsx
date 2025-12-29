@@ -52,7 +52,7 @@ export default function ProfileSection({ profile, notifications, onUpdate }) {
       const res = await apiCall.account.updateProfile(payload);
 
       if (res) {
-        console.log("Profile updated successfully");
+        // console.log("Profile updated successfully");
         // Notify parent to refresh data
         if (onUpdate) {
           onUpdate();

@@ -392,7 +392,7 @@ export function MainStore({ children }) {
         tokens.access_token,
         authorizationCode
       );
-      console.log("Stripe connection completed:", connectResponse);
+      // console.log("Stripe connection completed:", connectResponse);
 
       // Update the state with successful connection
       setApiCall((prev) => ({

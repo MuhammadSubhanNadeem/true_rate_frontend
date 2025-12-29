@@ -1,5 +1,5 @@
-"use client"
-import { useState } from "react"
+"use client";
+import { useState } from "react";
 
 export default function ContactForm() {
   const [formData, setFormData] = useState({
@@ -9,25 +9,27 @@ export default function ContactForm() {
     volume: "",
     interest: "",
     message: "",
-  })
+  });
 
   const handleChange = (e) => {
-    const { name, value } = e.target
+    const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
       [name]: value,
-    }))
-  }
+    }));
+  };
 
   const handleSubmit = (e) => {
-    e.preventDefault()
-    console.log("Form submitted:", formData)
+    e.preventDefault();
+    // console.log("Form submitted:", formData)
     // Handle form submission here
-  }
+  };
 
   return (
     <div className="bg-[#fffcf9]">
-      <h2 className="text-2xl font-bold text-center mb-8 text-black">Contact Form</h2>
+      <h2 className="text-2xl font-bold text-center mb-8 text-black">
+        Contact Form
+      </h2>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Name and Email Row */}
@@ -80,7 +82,9 @@ export default function ContactForm() {
 
         {/* Annual Volume */}
         <div>
-          <label className="block text-sm text-gray-700 mb-2">Annual Volume</label>
+          <label className="block text-sm text-gray-700 mb-2">
+            Annual Volume
+          </label>
           <select
             name="volume"
             value={formData.volume}
@@ -114,7 +118,9 @@ export default function ContactForm() {
 
         {/* Message */}
         <div>
-          <label className="block text-sm text-gray-700 mb-2">Message (optional)</label>
+          <label className="block text-sm text-gray-700 mb-2">
+            Message (optional)
+          </label>
           <textarea
             name="message"
             value={formData.message}
@@ -134,5 +140,5 @@ export default function ContactForm() {
         </button>
       </form>
     </div>
-  )
+  );
 }

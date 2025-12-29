@@ -13,7 +13,7 @@ export const uploadCsv = async (
     formData.append("file", file);
     formData.append("merchant_id", merchantId);
     formData.append("format", format);
-    console.log(file, merchantId, format);
+    // console.log(file, merchantId, format);
 
     const xhr = new XMLHttpRequest();
     const url = `${API_BASE_URL}${API_PREFIX}/ingest/csv`;

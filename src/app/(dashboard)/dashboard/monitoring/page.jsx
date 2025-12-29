@@ -155,7 +155,7 @@ const toMetrics = (report) => {
   const metrics = [];
 
   // 1. Previous Rate
-  console.log("kpis.baseline_rate_bps:", kpis.baseline_rate_bps);
+  // console.log("kpis.baseline_rate_bps:", kpis.baseline_rate_bps);
   metrics.push({
     label: "Previous Rate",
     value:

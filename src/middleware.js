@@ -36,7 +36,7 @@ export async function middleware(req) {
         return NextResponse.redirect(new URL("/signup", req.url));
       }
     } catch (error) {
-      console.log(error);
+      // console.log(error);
 
       return NextResponse.redirect(new URL("/server-error", req.url));
     }
@@ -76,7 +76,7 @@ export async function middleware(req) {
         );
       }
     } catch (error) {
-      console.log(error);
+      // console.log(error);
 
       return NextResponse.redirect(
         new URL("/dashboard?error=Stripe connection failed", req.url)

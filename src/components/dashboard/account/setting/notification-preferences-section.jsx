@@ -49,7 +49,7 @@ export default function NotificationPreferencesSection({
       const res = await apiCall.account.updateProfile(payload);
 
       if (res) {
-        console.log("Notification preferences saved successfully");
+        // console.log("Notification preferences saved successfully");
         // Notify parent to refresh data
         if (onUpdate) {
           onUpdate();

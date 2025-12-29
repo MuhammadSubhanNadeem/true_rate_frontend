@@ -5,7 +5,7 @@ import { apiFetch } from "./config";
 export const registerProfile = async (registrationData) => {
   let deviceData = await getDeviceDetails();
   registrationData.device = deviceData;
-  console.log(registrationData);
+  // console.log(registrationData);
 
   return apiFetch("/auth/register", {
     method: "POST",
@@ -46,7 +46,7 @@ export const forgotPasswordVerify = async (token) => {
 export const forgotPasswordConfirm = async (loginData) => {
   let deviceData = await getDeviceDetails();
   loginData.device = deviceData;
-  console.log(loginData);
+  // console.log(loginData);
 
   return apiFetch("/auth/password-reset/confirm", {
     method: "POST",
@@ -98,7 +98,7 @@ export const changePassword = async (
   newPassword
 ) => {
   try {
-    console.log(access_token);
+    // console.log(access_token);
 
     return await apiFetch("/account/password", {
       method: "POST",

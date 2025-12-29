@@ -143,7 +143,7 @@ export function UploadMethods() {
       enabled: !!sessionId && isUploading && canPoll,
       stopStatuses: ["completed", "failed", "cancelled", "ready"],
       onSuccess: (result) => {
-        console.log("Upload completed:", result);
+        // console.log("Upload completed:", result);
         setIsUploading(false);
         uploadLockRef.current = false;
         setSessionId(null);
@@ -230,7 +230,7 @@ export function UploadMethods() {
             if (apiCall?.account?.connectStripeHandler) {
               apiCall.account.connectStripeHandler();
             } else {
-              console.log("Connect Stripe");
+              // console.log("Connect Stripe");
             }
           }}
         />

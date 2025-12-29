@@ -56,8 +56,8 @@ export default function OverviewPage() {
           console.error("Error parsing tokens", e);
         }
 
-        console.log("🔑 Access Token:", accessToken ? "Available" : "Missing");
-        console.log("🏪 Merchant ID:", user.merchant_id);
+        // console.log("🔑 Access Token:", accessToken ? "Available" : "Missing");
+        // console.log("🏪 Merchant ID:", user.merchant_id);
 
         // Fetch metrics and recent reports in parallel
         const [monitoringData, reportsData, historyData, activityData] =
@@ -71,23 +71,23 @@ export default function OverviewPage() {
             getRecentActivity(accessToken),
           ]);
 
-        console.log("📊 Reports Response:", reportsData);
-        console.log("📊 Monitoring Data:", monitoringData);
-        console.log("📜 Upload History:", historyData);
-        console.log("🔔 Activity Data:", activityData);
+        // console.log("📊 Reports Response:", reportsData);
+        // console.log("📊 Monitoring Data:", monitoringData);
+        // console.log("📜 Upload History:", historyData);
+        // console.log("🔔 Activity Data:", activityData);
 
         // Get full details for the latest report if available
         let latestReportMerged = null;
         const reportsList = reportsData?.items || [];
         setTotalAvailableReports(reportsList?.length || 0);
-        console.log("📋 Reports List Length:", reportsList.length);
-        console.log("📋 First Report:", reportsList[0]);
+        // console.log("📋 Reports List Length:", reportsList.length);
+        // console.log("📋 First Report:", reportsList[0]);
 
         if (reportsList.length > 0) {
           const listItem = reportsList[0];
           const latestId = listItem.report_id || listItem.id;
 
-          console.log("🔍 Fetching full report for ID:", latestId);
+          // console.log("🔍 Fetching full report for ID:", latestId);
 
           // Set initial state with loading flag
           setApiCall((prev) => ({
@@ -107,7 +107,7 @@ export default function OverviewPage() {
             const detailRes = await getPortalReport(latestId, accessToken);
             const fullReport = detailRes?.data || detailRes;
 
-            console.log("✅ Full Report Response:", fullReport);
+            // console.log("✅ Full Report Response:", fullReport);
 
             // Merge: Use score from list item, summary_metrics from full report
             latestReportMerged = {
@@ -117,19 +117,19 @@ export default function OverviewPage() {
               month_label: listItem.month_label || fullReport.month_label,
             };
 
-            console.log("🔀 Merged Report:", latestReportMerged);
+            // console.log("🔀 Merged Report:", latestReportMerged);
           } catch (err) {
             console.error("❌ Failed to fetch full report details:", err);
             latestReportMerged = listItem;
-            console.log("⚠️ Using list item as fallback:", latestReportMerged);
+            // console.log("⚠️ Using list item as fallback:", latestReportMerged);
           }
         } else {
-          console.log("⚠️ No reports found in list");
+          // console.log("⚠️ No reports found in list");
         }
 
-        console.log("📊 Final Metrics:", monitoringData);
-        console.log("📋 Final Reports List:", reportsList);
-        console.log("📄 Final Latest Report:", latestReportMerged);
+        // console.log("📊 Final Metrics:", monitoringData);
+        // console.log("📋 Final Reports List:", reportsList);
+        // console.log("📄 Final Latest Report:", latestReportMerged);
 
         // Update global state with final merged data
         setApiCall((prev) => ({
@@ -212,7 +212,7 @@ export default function OverviewPage() {
   const metrics = monitoringData.data || {};
   const kpis = metrics.kpis || {};
   const compliance = metrics.compliance || {};
-  console.log(apiCall?.monitoring);
+  // console.log(apiCall?.monitoring);
 
   const recentReports = apiCall?.monitoring?.recentReports || [];
   const latestReport = apiCall?.monitoring?.latestReport || null;

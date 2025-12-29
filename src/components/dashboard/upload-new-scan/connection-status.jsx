@@ -44,7 +44,7 @@ export function ConnectionStatus() {
         <button
           onClick={() => {
             // TODO: Implement analyze latest 90 days functionality
-            console.log("Analyze latest 90 days clicked");
+            // console.log("Analyze latest 90 days clicked");
           }}
           className="bg-accent hover:bg-accent/90 text-white font-medium py-2 px-4 sm:py-3 sm:px-6 rounded-md cursor-pointer transition-colors duration-200 text-sm sm:text-base"
         >
