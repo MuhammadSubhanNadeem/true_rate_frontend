@@ -492,9 +492,7 @@ export default function MyReports() {
 
       // The shared helpers are expected to return blob for file exports; log details
       if (res instanceof Blob) {
-         // console.log(
-          // `export ${format} blob for ${reportId}: size=${res.size}, type=${res.type}`
-        // );
+         // console.log(`export ${format} blob for ${reportId}: size=${res.size}, type=${res.type}`);
       } else {
          // console.log(`export ${format} response for ${reportId}:`, res);
       }
