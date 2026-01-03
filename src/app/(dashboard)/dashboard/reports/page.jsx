@@ -450,11 +450,11 @@ export default function MyReports() {
           reportId,
           XIOGuardToken
         );
-        // console.log(`apiGetReportStatus (via store) for ${reportId}:`, res);
+         // console.log(`apiGetReportStatus (via store) for ${reportId}:`, res);
         return res;
       }
       const res = await apiGetReportStatus(reportId, XIOGuardToken);
-      // console.log(`apiGetReportStatus for ${reportId}:`, res);
+       // console.log(`apiGetReportStatus for ${reportId}:`, res);
       return res;
     } catch (err) {
       console.error("getReportStatus error:", err);
@@ -492,11 +492,11 @@ export default function MyReports() {
 
       // The shared helpers are expected to return blob for file exports; log details
       if (res instanceof Blob) {
-        // console.log(
+         // console.log(
           `export ${format} blob for ${reportId}: size=${res.size}, type=${res.type}`
         );
       } else {
-        // console.log(`export ${format} response for ${reportId}:`, res);
+         // console.log(`export ${format} response for ${reportId}:`, res);
       }
       return res;
     } catch (err) {
@@ -549,7 +549,7 @@ export default function MyReports() {
         note: "initiated from UI",
       });
     } else {
-      // console.log("Unhandled action:", action);
+       // console.log("Unhandled action:", action);
     }
   };
 

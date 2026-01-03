@@ -13,8 +13,8 @@ import { toast } from "react-hot-toast";
 const CARD_ICONS = {
   visa: "/dashboard/billing/visa.svg",
   mastercard: "/dashboard/billing/master.svg",
-  amex: "/dashboard/billing/amex.svg",
-  "american express": "/dashboard/billing/amex.svg",
+  // amex: "/dashboard/billing/amex.svg",
+  // "american express": "/dashboard/billing/amex.svg",
   "apple pay": "/dashboard/billing/apple.svg",
   apple: "/dashboard/billing/apple.svg",
   "google pay": "/dashboard/billing/google.svg",
