@@ -9,8 +9,16 @@ import { PaymentMethodCard } from "@/components/dashboard/billing/payment-method
 import { SubscriptionCard } from "@/components/dashboard/billing/subscription-card";
 import { useStore } from "@/hooks/useStore";
 import { getPortalPlans } from "@/api/billing";
+import { Suspense } from "react";
 
 export default function BillingPage() {
+  return (
+    <Suspense fallback={null}>
+      <BillingClient />
+    </Suspense>
+  );
+}
+function BillingClient () {
   const { apiCall } = useStore();
   const billingApi = apiCall?.billing;
   const hasFetchedRef = useRef(false);
