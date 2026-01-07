@@ -1,5 +1,9 @@
 import Image from "next/image";
 import { FileUploadArea } from "./file-upload-area";
+import { useStore } from "@/hooks/useStore";
+import { uploadCsv } from "@/api/upload";
+import toast from "react-hot-toast";
+import { useRef } from "react";
 
 function getMonthName(dateStr) {
   if (!dateStr) return "";
@@ -35,10 +39,37 @@ function formatDueDate(dateStr) {
 }
 
 export function MonthlyUploadSection({ monitoringReport }) {
+  const { user } = useStore();
+  const fileInputRef = useRef(null);
+
   const windowInfo = monitoringReport?.window;
   const monthName = getMonthName(windowInfo?.start_date) || "October";
   const monthYear = getMonthYear(windowInfo?.start_date) || "October 2025";
   const dueDate = formatDueDate(windowInfo?.end_date);
+
+  // Upload handler for monthly monitoring CSV
+  const handleMonthlyUpload = async (file, onProgress) => {
+    try {
+      const merchantId = user?.merchant_id;
+
+      if (!merchantId) {
+        toast.error("Merchant ID not found. Please log in again.");
+        return false;
+      }
+
+      // Call the upload API
+      await uploadCsv(file, merchantId, "auto", onProgress);
+
+      // Show success message
+      toast.success("File uploaded successfully!");
+
+      return true;
+    } catch (error) {
+      console.error("Upload error:", error);
+      toast.error(error.message || "Failed to upload file. Please try again.");
+      return false;
+    }
+  };
 
   return (
     <div className="bg-white border border-gray-200 rounded-lg p-6 sm:p-8">
@@ -74,8 +105,10 @@ export function MonthlyUploadSection({ monitoringReport }) {
       </div>
 
       <FileUploadArea
+        ref={fileInputRef}
         title={`Drag & Drop ${monthName} CSV`}
         subtitle="Choose File or drag & drop"
+        uploadCsvApiHandler={handleMonthlyUpload}
       />
 
       <div className="mt-6 text-center">
