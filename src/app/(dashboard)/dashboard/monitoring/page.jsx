@@ -76,9 +76,9 @@ const toMonthParam = (label) => {
   const parsed = parseMonthLabel(label);
   return parsed
     ? `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(
-        2,
-        "0"
-      )}`
+      2,
+      "0"
+    )}`
     : null;
 };
 const getPreviousMonthLabel = (label) => {
@@ -171,18 +171,12 @@ const toMetrics = (report) => {
   let rateIsLoss = false;
 
   if (savingsBps != null) {
-    // If savings > 0, rate went down, so arrow down.
-    // Usually "savings" means good.
-    // Design: "↓22bps". If savings is positive, it means rate reduced?
-    // "Realized Savings BPS" - likely positive number means savings.
-    // If rate dropped from 2.14 to 1.92, drop is 22bps. Savings = 22bps.
-    // So if savingsBps > 0, show ↓ and it's good (not loss).
-    rateBadge = `↓${savingsBps}bps`;
+    rateBadge = `${savingsBps}bps`;
     rateIsLoss = false; // Green
   }
 
   metrics.push({
-    label: "Improved vs. base",
+    label: " vs. base",
     value:
       kpis.processing_rate_bps != null
         ? `${(kpis.processing_rate_bps / 100).toFixed(2)}%`
@@ -210,10 +204,10 @@ const toMetrics = (report) => {
   if (currentScore != null && prevScore != null) {
     const delta = currentScore - prevScore;
     if (delta > 0) {
-      scoreBadge = `↑${delta}`;
+      scoreBadge = `${delta}`;
       scoreIsLoss = false; // Green
     } else if (delta < 0) {
-      scoreBadge = `↓${Math.abs(delta)}`;
+      scoreBadge = `${Math.abs(delta)}`;
       scoreIsLoss = true; // Red
     } else {
       scoreBadge = "0";
@@ -261,8 +255,8 @@ const toSummary = (report, fallbackLabel) => {
     description:
       windowInfo?.start_date && windowInfo?.end_date
         ? `Covering ${new Date(windowInfo.start_date).toLocaleDateString(
-            "en-US"
-          )} to ${new Date(windowInfo.end_date).toLocaleDateString("en-US")}`
+          "en-US"
+        )} to ${new Date(windowInfo.end_date).toLocaleDateString("en-US")}`
         : "Monthly monitoring insights",
     buttonLabel: "View Detailed Report",
     href: null,

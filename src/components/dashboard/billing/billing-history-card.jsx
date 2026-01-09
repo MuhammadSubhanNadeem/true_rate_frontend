@@ -1,37 +1,6 @@
 import { Card } from "@/components/ui/card";
 import Link from "next/link";
 
-const DEFAULT_ROWS = [
-	{
-		date: "Oct 1, 2025",
-		description: "Monitoring (Oct)",
-		amount: "$5,000",
-		action: "Download Invoice",
-		href: "#",
-	},
-	{
-		date: "Sep 15, 2025",
-		description: "Full Report",
-		amount: "$1,500",
-		action: "Download Receipt",
-		href: "#",
-	},
-	{
-		date: "Sep 1, 2025",
-		description: "Monitoring (Sep)",
-		amount: "$4,780",
-		action: "Download Invoice",
-		href: "#",
-	},
-	{
-		date: "Aug 1, 2025",
-		description: "Monitoring (Aug)",
-		amount: "$3,200",
-		action: "Download Invoice",
-		href: "#",
-	},
-];
-
 const formatCurrency = (amount, currency = "USD") => {
 	if (amount === null || amount === undefined) return "--";
 	const value =
@@ -48,39 +17,21 @@ const formatCurrency = (amount, currency = "USD") => {
 
 const toRow = (invoice) => {
 	if (!invoice) return null;
-	const created =
-		invoice.created_at ??
-		invoice.created ??
-		invoice.date ??
-		invoice.billing_date ??
-		null;
-	const description =
-		invoice.description ??
-		invoice.lines?.[0]?.description ??
-		invoice.plan?.name ??
-		"Monitoring";
-	const amount =
-		invoice.amount_paid ??
-		invoice.amount_due ??
-		invoice.total ??
-		invoice.amount ??
-		null;
+	const created = invoice.period_start ?? null;
+	const description = String(invoice.plan).toLocaleUpperCase() ?? "Monitoring";
+	const amount = invoice.amount_cents ?? null;
 	return {
 		date: created
 			? new Date(created).toLocaleDateString("en-US", {
-					month: "short",
-					day: "numeric",
-					year: "numeric",
-			  })
+				month: "short",
+				day: "numeric",
+				year: "numeric",
+			})
 			: invoice.date_display ?? "—",
 		description,
 		amount: formatCurrency(amount, invoice.currency ?? "USD"),
-		action: invoice.status === "paid" ? "Download Invoice" : "View Invoice",
-		href:
-			invoice.invoice_pdf ??
-			invoice.download_url ??
-			invoice.receipt_url ??
-			"#",
+		action: "Download Invoice",
+		href: invoice?.id ? `/dashboard/billing/invoice/${invoice.id}` : "#",
 	};
 };
 
@@ -88,10 +39,10 @@ export function BillingHistoryCard({ invoices = [] }) {
 	const rows =
 		Array.isArray(invoices) && invoices.length
 			? invoices
-					.map(toRow)
-					.filter(Boolean)
-					.slice(0, 10)
-			: DEFAULT_ROWS;
+				.map(toRow)
+				.filter(Boolean)
+				.slice(0, 10)
+			: [];
 
 	return (
 		<Card className="mb-8 border border-gray-200 bg-white p-6 sm:p-8">
@@ -137,7 +88,7 @@ export function BillingHistoryCard({ invoices = [] }) {
 										href={row?.href ?? "#"}
 										className="text-sm font-medium text-accent hover:text-accent/90"
 									>
-										{row?.action ?? "View Invoice"}
+										{"View Invoice"}
 									</Link>
 								</td>
 							</tr>
@@ -147,12 +98,12 @@ export function BillingHistoryCard({ invoices = [] }) {
 			</div>
 
 			<div className="mt-6 text-right">
-				<a
-					href="#"
+				<Link
+					href="/dashboard/billing/invoices"
 					className="text-sm font-medium text-accent hover:text-accent/90"
 				>
 					View All Invoices
-				</a>
+				</Link>
 			</div>
 		</Card>
 	);

@@ -47,6 +47,7 @@ import {
   changeSubscriptionPlan,
   createPortalSubscription,
   getPortalPlans,
+  getBillingInvoiceById,
 } from "@/api/billing";
 import { loader } from "@/lib/loader";
 import { usePathname, useRouter } from "next/navigation";
@@ -100,6 +101,7 @@ export function MainStore({ children }) {
       invoices: [],
       paymentMethods: [],
       subscription: null,
+      currentInvoice: null,
     },
   };
 
@@ -299,12 +301,10 @@ export function MainStore({ children }) {
         return;
       }
 
-      let return_url = `${
-        process.env?.NEXT_PUBLIC_FRONTEND_URL || "http://localhost:3000"
-      }/stripe/callback`;
-      let refresh_url = `${
-        process.env?.NEXT_PUBLIC_FRONTEND_URL || "http://localhost:3000"
-      }/stripe/refresh`;
+      let return_url = `${process.env?.NEXT_PUBLIC_FRONTEND_URL || "http://localhost:3000"
+        }/stripe/callback`;
+      let refresh_url = `${process.env?.NEXT_PUBLIC_FRONTEND_URL || "http://localhost:3000"
+        }/stripe/refresh`;
 
       let response = await stripeOnboard(
         tokens.access_token,
@@ -842,10 +842,10 @@ export function MainStore({ children }) {
             );
             return refreshed
               ? notificationsApi.fetchNotifications(
-                  unreadOnly,
-                  background,
-                  false
-                )
+                unreadOnly,
+                background,
+                false
+              )
               : null;
           }
           return;
@@ -1104,12 +1104,12 @@ export function MainStore({ children }) {
             );
             return refreshed
               ? uploadApi.quickUpload(
-                  file,
-                  merchantId,
-                  format,
-                  onProgress,
-                  false
-                )
+                file,
+                merchantId,
+                format,
+                onProgress,
+                false
+              )
               : null;
           }
           return null;
@@ -1337,12 +1337,12 @@ export function MainStore({ children }) {
             );
             return refreshed
               ? uploadApi.uploadWizardCsv(
-                  sessionId,
-                  merchantId,
-                  file,
-                  processorHint,
-                  false
-                )
+                sessionId,
+                merchantId,
+                file,
+                processorHint,
+                false
+              )
               : null;
           }
           return null;
@@ -1381,12 +1381,12 @@ export function MainStore({ children }) {
           );
           return refreshed
             ? uploadApi.uploadWizardCsv(
-                sessionId,
-                merchantId,
-                file,
-                processorHint,
-                false
-              )
+              sessionId,
+              merchantId,
+              file,
+              processorHint,
+              false
+            )
             : null;
         }
 
@@ -1630,6 +1630,53 @@ export function MainStore({ children }) {
         }
 
         console.error("fetchInvoices error:", err);
+        return null;
+      }
+    },
+    fetchInvoiceById: async (invoiceId, shouldRetry = true) => {
+      try {
+        const tokens = getTokens();
+        if (!tokens?.access_token) return null;
+
+        const res = await getBillingInvoiceById(tokens.access_token, invoiceId);
+        if (res?.detail === "Invalid authentication token") {
+          if (shouldRetry) {
+            const refreshed = await refreshTokenHandler(
+              router,
+              setUser,
+              setIsLoading
+            );
+            return refreshed ? billing.fetchInvoiceById(invoiceId, false) : null;
+          }
+          return null;
+        }
+
+        const invoice = res?.data ?? res ?? null;
+        setApiCall((prev) => ({
+          ...prev,
+          billing: {
+            ...prev.billing,
+            currentInvoice: invoice,
+          },
+        }));
+        return invoice;
+      } catch (err) {
+        const detail =
+          err?.detail ||
+          err?.response?.data?.detail ||
+          err?.data?.detail ||
+          err?.message;
+
+        if (shouldRetry && detail === "Invalid authentication token") {
+          const refreshed = await refreshTokenHandler(
+            router,
+            setUser,
+            setIsLoading
+          );
+          return refreshed ? billing.fetchInvoiceById(invoiceId, false) : null;
+        }
+
+        console.error("fetchInvoiceById error:", err);
         return null;
       }
     },
@@ -2195,6 +2242,8 @@ export function MainStore({ children }) {
     isLoading,
     // combined object available as `apiCall` for read+methods
     apiCall: combinedApiCall,
+    // Provide direct access as requested by UI
+    invoiceById: combinedApiCall.billing.currentInvoice,
     // raw setter if needed
     setApiCall,
   };

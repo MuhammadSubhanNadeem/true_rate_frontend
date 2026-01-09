@@ -241,9 +241,22 @@ export default function OverviewPage() {
           <MetricCard
             icon="/dashboard/overview/star.svg"
             label="TrueRate Score"
-            value="0"
-            trend="N/A"
-            trendType="neutral"
+            value={compliance.health_score || "0"}
+            trend={
+              compliance.health_score && compliance.previous_health_score
+                ? `${compliance.health_score - compliance.previous_health_score >
+                  0
+                  ? "+"
+                  : ""
+                }${compliance.health_score - compliance.previous_health_score
+                }`
+                : "N/A"
+            }
+            trendType={compliance?.health_score && compliance?.previous_health_score ?
+              compliance.health_score - compliance.previous_health_score > 0
+                ? "positive"
+                : "negative" : "neutral"
+            }
             boxColor="bg-gray-200"
             width={18}
             height={18}
@@ -259,11 +272,11 @@ export default function OverviewPage() {
             trend={
               kpis.realized_savings_bps
                 ? `${kpis.realized_savings_bps > 0 ? "+" : ""}${Math.round(
-                    kpis.realized_savings_bps
-                  )} bps`
+                  kpis.realized_savings_bps
+                )} bps`
                 : "N/A"
             }
-            trendType={kpis.realized_savings_bps > 0 ? "positive" : "neutral"}
+            trendType={kpis?.realized_savings_bps ? (kpis.realized_savings_bps > 0 ? "positive" : "neutral") : "neutral"}
             boxColor="bg-green-100/80"
             width={14}
             height={14}
@@ -279,14 +292,14 @@ export default function OverviewPage() {
             trend={
               kpis.processing_rate_bps && kpis.baseline_rate_bps
                 ? `${Math.abs(
-                    (kpis.processing_rate_bps - kpis.baseline_rate_bps) / 100
-                  ).toFixed(2)}%`
+                  (kpis.processing_rate_bps - kpis.baseline_rate_bps) / 100
+                ).toFixed(2)}%`
                 : "N/A"
             }
-            trendType={
+            trendType={kpis?.processing_rate_bps && kpis?.baseline_rate_bps ?
               kpis.processing_rate_bps - kpis.baseline_rate_bps > 0
                 ? "positive"
-                : "negative"
+                : "negative" : "neutral"
             }
             boxColor="bg-blue-100"
             width={16}
@@ -298,20 +311,18 @@ export default function OverviewPage() {
             value={compliance.health_score || "0"}
             trend={
               compliance.health_score && compliance.previous_health_score
-                ? `${
-                    compliance.health_score - compliance.previous_health_score >
-                    0
-                      ? "+"
-                      : ""
-                  }${
-                    compliance.health_score - compliance.previous_health_score
-                  }`
+                ? `${compliance.health_score - compliance.previous_health_score >
+                  0
+                  ? "+"
+                  : ""
+                }${compliance.health_score - compliance.previous_health_score
+                }`
                 : "N/A"
             }
-            trendType={
+            trendType={compliance?.health_score && compliance?.previous_health_score ?
               compliance.health_score - compliance.previous_health_score > 0
                 ? "positive"
-                : "negative"
+                : "negative" : "neutral"
             }
             boxColor="bg-accent/13"
             width={18}
