@@ -241,7 +241,7 @@ function InvoicesClient() {
     const [nextCursor, setNextCursor] = useState(null);
     const [cursorHistory, setCursorHistory] = useState([]);
     const hasFetchedRef = useRef(false);
-    const LIMIT = 1;
+    const LIMIT = 10;
 
     // Set page title
     useEffect(() => {
