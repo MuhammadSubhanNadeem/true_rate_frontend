@@ -1651,6 +1651,17 @@ export function MainStore({ children }) {
           return null;
         }
 
+        if (res?.detail) {
+          setApiCall((prev) => ({
+            ...prev,
+            billing: {
+              ...prev.billing,
+              currentInvoice: null,
+            },
+          }));
+          return null;
+        }
+
         const invoice = res?.data ?? res ?? null;
         setApiCall((prev) => ({
           ...prev,
@@ -1677,6 +1688,13 @@ export function MainStore({ children }) {
         }
 
         console.error("fetchInvoiceById error:", err);
+        setApiCall((prev) => ({
+          ...prev,
+          billing: {
+            ...prev.billing,
+            currentInvoice: null,
+          },
+        }));
         return null;
       }
     },

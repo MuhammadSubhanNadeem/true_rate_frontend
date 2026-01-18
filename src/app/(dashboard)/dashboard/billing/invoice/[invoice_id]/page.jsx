@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Mail, Printer, Download } from "lucide-react";
 import Image from "next/image";
 import { useStore } from "@/hooks/useStore";
-import { useEffect, use } from "react";
+import { useEffect, use, useState } from "react";
 const formatUSD = (cents = 0) =>
     `$${(cents / 100).toLocaleString("en-US", {
         minimumFractionDigits: 2,
@@ -23,13 +23,46 @@ export default function InvoicePage({ params }) {
     const billingApi = apiCall?.billing;
     const invoice = invoiceById;
 
+    const [loading, setLoading] = useState(true);
+    const [notFound, setNotFound] = useState(false);
+
     useEffect(() => {
-        if (billingApi && invoice_id) {
-            billingApi.fetchInvoiceById(invoice_id);
-        }
-        console.log("Invoice:", invoice);
-        console.log("User Account:", user);
-    }, [invoice_id, user]);
+        const fetchInvoice = async () => {
+            if (billingApi && invoice_id) {
+                setLoading(true);
+                const res = await billingApi.fetchInvoiceById(invoice_id);
+                if (!res) {
+                    setNotFound(true);
+                } else {
+                    setNotFound(false);
+                }
+                setLoading(false);
+            }
+        };
+        fetchInvoice();
+    }, [invoice_id]); // dependency on billingApi removed to prevent loop
+
+    if (loading) {
+        return (
+            <div className="flex h-screen w-full items-center justify-center bg-gray-100">
+                <div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-300 border-t-blue-600" />
+            </div>
+        );
+    }
+
+    if (notFound) {
+        return (
+            <main className="min-h-screen bg-gray-100 p-4 md:p-6 lg:p-8 w-full flex items-center justify-center">
+                <div className="text-center">
+                    <h1 className="text-2xl font-bold text-gray-800 mb-2">Invoice not found</h1>
+                    <p className="text-gray-600 mb-6">The invoice you are looking for does not exist.</p>
+                    <Button onClick={() => window.history.back()} className={"bg-accent text-white hover:bg-accent/90 cursor-pointer"}>
+                        Go Back
+                    </Button>
+                </div>
+            </main>
+        );
+    }
 
     return (
         <main className="min-h-screen bg-gray-100 p-4 md:p-6 lg:p-8 w-full">
@@ -37,7 +70,7 @@ export default function InvoicePage({ params }) {
                 {/* Header Section */}
                 <div className="mb-8 pb-6 border-b border-gray-200">
                     <h1 className="text-2xl sm:text-3xl font-bold text-black mb-2">
-                        Invoice #{invoice?.id?.slice(0, 8) ?? "---"}
+                        Invoice #{invoice?.id ?? "---"}
                     </h1>
                     <p className="text-sm text-gray-700">Issued {formatDate(invoice?.issued_at) ?? "--"}</p>
                 </div>
@@ -57,7 +90,7 @@ export default function InvoicePage({ params }) {
                             <div className="flex items-center justify-start gap-2">
                                 <p className="text-sm text-gray-700 font-medium">Status:</p>
                                 <div className="inline-block">
-                                    <span className={`${invoice?.status === "open" ? "bg-yellow-100 text-yellow-800" : "bg-green-100 text-green-800"} text-xs font-semibold px-3 py-1 rounded-full ${invoice?.status === "PAID" ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}`}>
+                                    <span className={`${invoice?.status === "open" ? "bg-yellow-100 text-yellow-800" : "bg-green-100 text-green-800"} text-xs font-semibold px-3 py-1 rounded-full ${invoice?.status === "paid" ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}`}>
                                         {String(invoice?.status).toUpperCase()}
                                     </span>
                                 </div>
@@ -93,19 +126,19 @@ export default function InvoicePage({ params }) {
                             <tbody>
                                 <tr className="border-b border-gray-100">
                                     <td className="py-3 px-2 text-black">Monitoring Base Fee</td>
-                                    <td className="text-right py-3 px-2 text-black">{invoice?.base_amount_cents ? formatUSD(invoice?.base_amount_cents) : "--"}</td>
+                                    <td className="text-right py-3 px-2 text-black">{invoice?.base_amount_cents ? formatUSD(invoice?.base_amount_cents) : "$0"}</td>
                                 </tr>
                                 <tr className="border-b border-gray-100 bg-gray-50">
                                     <td className="py-3 px-2 text-black">
                                         Performance Fee ({invoice?.perf_rate_pct * 100 ?? 10}%)
                                     </td>
-                                    <td className="text-right py-3 px-2 text-black">{invoice?.performance_amount_cents ? formatUSD(invoice?.performance_amount_cents) : "--"}</td>
+                                    <td className="text-right py-3 px-2 text-black">{invoice?.performance_amount_cents ? formatUSD(invoice?.performance_amount_cents) : "$0"}</td>
                                 </tr>
                                 <tr className="border-b border-gray-100">
                                     <td className="py-3 px-2 text-gray-700">
                                         (Capped at:  ${invoice?.cap_usd?.toLocaleString() ?? "5,000"})
                                     </td>
-                                    <td className="text-right py-3 px-2 text-gray-700">—</td>
+                                    <td className="text-right py-3 px-2 text-gray-700">${invoice?.cap_usd?.toLocaleString() ?? "5,000"}</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -150,15 +183,19 @@ export default function InvoicePage({ params }) {
 
                     {/* Action Buttons */}
                 </div>
-                <div className="flex flex-col sm:flex-row gap-3 justify-end mt-8">
+                <div className="flex flex-col sm:flex-row gap-3 justify-end mt-8 print:hidden">
                     <Button
                         variant="outline"
-                        disabled={true}
+                        onClick={() => {
+                            const subject = encodeURIComponent(`Invoice #${invoice?.id ?? ""}`);
+                            const body = encodeURIComponent(`Please find the invoice attached or query it here. \n\nInvoice ID: ${invoice?.id ?? ""}`);
+                            window.location.href = `mailto:?subject=${subject}&body=${body}`;
+                        }}
                         className="text-gray-700 rounded-sm border border-gray-300 cursor-pointer px-5 py-3 sm:px-6 sm:py-4 hover:bg-gray-200 w-full sm:w-auto"
                     >
                         <Image
                             src="/dashboard/billing/invoice_download/mail.svg"
-                            alt="Download PDF"
+                            alt="Email Invoice"
                             width={15}
                             height={15}
                         />
@@ -166,19 +203,25 @@ export default function InvoicePage({ params }) {
                     </Button>
                     <Button
                         variant="outline"
-                        disabled={true}
+                        onClick={() => window.print()}
                         className="text-gray-700 rounded-sm border border-gray-300 cursor-pointer px-5 py-3 sm:px-6 sm:py-4 hover:bg-gray-200 w-full sm:w-auto"
                     >
                         <Image
                             src="/dashboard/billing/invoice_download/print.svg"
-                            alt="Download PDF"
+                            alt="Print Invoice"
                             width={15}
                             height={15}
                         />
                         Print
                     </Button>
-                    <Button onClick={() => window.open(invoice?.pdf_url, "_blank")}
-                        disabled={!invoice?.pdf_url} className="flex items-center justify-center gap-2 rounded-sm bg-accent hover:bg-accent/90 cursor-pointer text-white">
+                    <Button
+                        onClick={() => {
+                            const url = invoice?.pdf_url || invoice?.invoice_pdf;
+                            if (url) window.open(url, "_blank");
+                        }}
+                        disabled={!invoice?.pdf_url && !invoice?.invoice_pdf}
+                        className="flex items-center justify-center gap-2 rounded-sm bg-accent hover:bg-accent/90 cursor-pointer text-white"
+                    >
                         <Image
                             src="/dashboard/billing/invoice_download/download.svg"
                             alt="Download PDF"
