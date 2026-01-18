@@ -43,8 +43,8 @@ export function MonthlyUploadSection({ monitoringReport }) {
   const fileInputRef = useRef(null);
 
   const windowInfo = monitoringReport?.window;
-  const monthName = getMonthName(windowInfo?.start_date) || "October";
-  const monthYear = getMonthYear(windowInfo?.start_date) || "October 2025";
+  const monthName = getMonthName(windowInfo?.start_date) || new Date().toLocaleString('en-US', { month: 'long' });
+  const monthYear = getMonthYear(windowInfo?.start_date) || new Date().toLocaleString('en-US', { month: 'long' }) + " " + new Date().getFullYear();
   const dueDate = formatDueDate(windowInfo?.end_date);
 
   // Upload handler for monthly monitoring CSV
@@ -111,14 +111,14 @@ export function MonthlyUploadSection({ monitoringReport }) {
         uploadCsvApiHandler={handleMonthlyUpload}
       />
 
-      <div className="mt-6 text-center">
+      {/* <div className="mt-6 text-center">
         <a
-          href="#"
+          href="/dashboard/upload-new-scan"
           className="text-orange-500 hover:text-orange-600 font-medium text-sm sm:text-base transition-colors duration-200"
         >
           View Export Guide for Your Processor
         </a>
-      </div>
+      </div> */}
     </div>
   );
 }

@@ -90,7 +90,7 @@ function DashboardContent() {
           className={`${
             file || isDragging ? "visible" : "invisible"
           } absolute w-full z-50 max-w-5xl h-full flex flex-col items-center justify-center bg-white border border-border rounded-2xl shadow-lg p-5`}
-          title="Drag & Drop October CSV"
+          title="Drag & Drop CSV"
           subtitle="Choose File or drag & drop"
           isDraggingFile={isDragging}
           uploadCsvApiHandler={uploadCsvApiHandler}

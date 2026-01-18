@@ -6,7 +6,7 @@ export default function ReportSection({
   onAction,
 }) {
   const resolvedTitle =
-    title ?? "View Detailed Report for October 2025";
+    title ?? `View Detailed Report for ${new Date().toLocaleString('en-US', { month: 'long' })} 2025`;
   const resolvedDescription =
     description ?? "Download or compare monthly performance";
   const resolvedButtonLabel = buttonLabel ?? "View Detailed Report";

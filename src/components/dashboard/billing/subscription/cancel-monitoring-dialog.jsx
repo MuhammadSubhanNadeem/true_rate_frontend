@@ -59,7 +59,7 @@ export function CancelMonitoringDialog({ open, onOpenChange, onConfirm }) {
             </h2>
             <p className="text-gray-700 text-sm">
               Your monitoring will remain active until:{" "}
-              <span className="font-medium">Nov 1, 2025</span>
+              <span className="font-medium">N/A</span>
             </p>
           </div>
 

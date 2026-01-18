@@ -7,7 +7,7 @@ export default function UploadSection({
   const resolvedDueText = dueText ?? "Due: --";
   const resolvedDescription =
     description ?? "Required for next savings update.";
-  const resolvedCtaLabel = ctaLabel ?? "Upload October Data";
+  const resolvedCtaLabel = ctaLabel ?? `Upload ${new Date().toLocaleString('en-US', { month: 'long' })} Data`;
 
   const handleClick = () => {
     if (typeof onCta === "function") {

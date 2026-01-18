@@ -146,7 +146,7 @@ export function CurrentPlanCard({
           <p className="text-black text-sm sm:text-base">{pricingText}</p>
           <p className="mt-1 text-gray-700 text-xs sm:text-sm">
             Next billing:{" "}
-            {hasSubscription ? formatDate(nextBilling) ?? "Nov 1, 2025" : "N/A"}
+            {hasSubscription ? formatDate(nextBilling) ?? "N/A" : "N/A"}
           </p>
           <p className="mt-3 text-xs sm:text-sm text-gray-700">{capText}</p>
         </div>

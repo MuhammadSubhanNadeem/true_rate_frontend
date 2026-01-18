@@ -48,7 +48,8 @@ export function NextUpload({ lastUploadDate, nextUploadDate }) {
 
         <div className="bg-blue-50 rounded-md p-3">
           <p className="text-[11px] text-gray-700 font-semibold">
-            Upload your October transaction CSV to calculate verified savings
+            Upload your {new Date().toLocaleString('en-US', { month: 'long' })
+} transaction CSV to calculate verified savings
             for the month.
           </p>
           <p className="text-xs text-gray-600 mt-2">
@@ -57,7 +58,8 @@ export function NextUpload({ lastUploadDate, nextUploadDate }) {
         </div>
 
         <Button className="w-full bg-accent hover:bg-accent/90 text-white font-semibold cursor-pointer rounded-md">
-          Upload October Data
+          Upload {new Date().toLocaleString('en-US', { month: 'long' })
+} Data
         </Button>
       </div>
     </div>
