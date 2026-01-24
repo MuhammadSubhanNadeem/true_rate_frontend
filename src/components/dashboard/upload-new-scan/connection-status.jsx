@@ -9,48 +9,81 @@ export function ConnectionStatus() {
   // Check if Stripe is connected
   const isStripeConnected = apiCall?.account?.stripe_connection?.connected;
   const stripeAccountId = apiCall?.account?.stripe_connection?.account_id;
+  const lastSyncedAt = apiCall?.account?.stripe_connection?.last_synced_at;
 
-  // Only show this section if Stripe is connected
+  // If Stripe is NOT connected, show Connect Stripe option
   if (!isStripeConnected) {
-    return null;
-  }
-
-  return (
-    <div className="bg-white border border-gray-200 rounded-lg p-6 sm:p-8">
-      <h3 className="text-lg sm:text-xl font-semibold text-black mb-4">
-        Previous Connection
-      </h3>
-      <div className="flex items-center justify-between flex-col sm:flex-row gap-6">
-        <div className="flex flex-col items-start justify-between">
-          <div className="text-black font-medium text-sm sm:text-base flex items-center gap-2">
-            <div className="w-5 h-5 rounded-full bg-transparent flex items-center justify-center shrink-0 mt-0.5">
+    return (
+      <div className="bg-white border border-gray-200 rounded-lg p-6 sm:p-8">
+        <div className="flex items-start justify-between mb-6">
+          <div>
+            <div className="w-11 h-11 flex items-center justify-center mb-5 bg-accent/15 rounded-md">
               <Image
-                src={"/dashboard/upload/tick.svg"}
+                src={"/dashboard/upload/chain.svg"}
                 width={18}
                 height={18}
-                alt="Connected Icon"
+                alt="Stripe Icon"
               />
             </div>
-            <p>
-              Stripe connected (account:{" "}
-              {stripeAccountId?.substring(0, 12) || "acct_..."}...)
+            <h3 className="text-lg sm:text-xl font-semibold text-black mb-2">
+              Connect Stripe (Recommended)
+            </h3>
+            <p className="text-sm sm:text-base text-gray-700 mb-6">
+              Automatic analysis in 60 seconds
             </p>
           </div>
-          <p className="text-gray-700 text-xs sm:text-sm mt-1">
-            Last analyzed 90 days of data.
-          </p>
         </div>
-
         <button
           onClick={() => {
-            // TODO: Implement analyze latest 90 days functionality
-            // console.log("Analyze latest 90 days clicked");
+            if (apiCall?.account?.connectStripeHandler) {
+              apiCall.account.connectStripeHandler();
+            }
           }}
-          className="bg-accent hover:bg-accent/90 text-white font-medium py-2 px-4 sm:py-3 sm:px-6 rounded-md cursor-pointer transition-colors duration-200 text-sm sm:text-base"
+          className="w-full h-12 bg-accent hover:bg-accent/90 text-white font-bold rounded-md transition-colors duration-150 cursor-pointer"
         >
-          Analyze Latest 90 Days
+          Connect Stripe Account
         </button>
       </div>
+    );
+  }
+
+  // If Stripe IS connected, show connection status with disconnect option
+  return (
+    <div className="bg-white border border-gray-200 rounded-lg p-6 sm:p-8">
+      <div className="flex items-start justify-between mb-6">
+        <div>
+          <div className="w-11 h-11 flex items-center justify-center mb-5 bg-green-500/15 rounded-md">
+            <Image
+              src={"/dashboard/upload/chain.svg"}
+              width={18}
+              height={18}
+              alt="Stripe Icon"
+            />
+          </div>
+          <h3 className="text-lg sm:text-xl font-semibold text-black mb-2">
+            Stripe Connected
+          </h3>
+          <p className="text-sm sm:text-base text-gray-700 mb-2">
+            ✓ Account: {stripeAccountId?.substring(0, 15)}...
+          </p>
+          <p className="text-xs text-gray-500 mb-6">
+            Last synced:{" "}
+            {lastSyncedAt
+              ? new Date(lastSyncedAt).toLocaleDateString()
+              : "Recently"}
+          </p>
+        </div>
+      </div>
+      <button
+        onClick={() => {
+          if (apiCall?.account?.disconnectStripeHandler) {
+            apiCall.account.disconnectStripeHandler();
+          }
+        }}
+        className="w-full h-12 text-red-500 font-bold border-2 border-red-500 rounded-md hover:bg-red-500/10 transition-colors duration-150 cursor-pointer"
+      >
+        Disconnect Stripe
+      </button>
     </div>
   );
 }

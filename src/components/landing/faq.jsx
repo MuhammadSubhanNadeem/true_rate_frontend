@@ -1,8 +1,10 @@
 "use client";
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 export default function FAQ() {
+  const router = useRouter();
   const [openIndex, setOpenIndex] = useState(null);
 
   const faqs = [
@@ -66,6 +68,7 @@ export default function FAQ() {
         </div>
         <button
           type="button"
+          onClick={() => router.push("/faq")}
           className="w-full text-center text-accent hover:text-accent/80 font-semibold text-base cursor-pointer mt-7"
         >
           See All FAQ'S

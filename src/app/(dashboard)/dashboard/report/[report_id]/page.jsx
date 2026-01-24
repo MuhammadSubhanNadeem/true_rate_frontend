@@ -132,11 +132,11 @@ export default function ViewReport() {
   };
 
   const headerData = {
-    score: report.summary_metrics.optimization_score,
-    savingsUSD: report.summary_metrics.total_savings_usd,
-    savingsBps: report.summary_metrics.total_savings_bps,
-    transactions: report.summary_metrics.transactions_analyzed,
-    dateRange: formatDateRange(report.summary_metrics.window),
+    score: report.summary_metrics?.optimization_score ?? "--",
+    savingsUSD: report.summary_metrics?.total_savings_usd ?? "--",
+    savingsBps: report.summary_metrics?.total_savings_bps ?? "--",
+    transactions: report.summary_metrics?.transactions_analyzed ?? "--",
+    dateRange: formatDateRange(report.summary_metrics?.window) ?? "--",
   };
 
   const findings = report?.issues || [];

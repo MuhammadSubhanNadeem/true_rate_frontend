@@ -74,7 +74,7 @@ export default function ConnectOrUpload() {
       <div className="bg-gray-100 rounded-lg p-6 md:p-8">
         <div className="rounded p-4 font-mono text-xs md:text-sm space-y-3 overflow-x-auto text-gray-700">
           <div className="border-b-2 border-t-2 py-4 border-gray-700 w-full max-w-[320px]">
-            Trueflow: Preview Report
+            TrueRate: Preview Report
           </div>
           <div className="space-y-1">
             <div>Optimization Score: 71/100 <span className="text-yellow-400">▲</span></div>

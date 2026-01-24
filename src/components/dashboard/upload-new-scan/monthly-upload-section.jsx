@@ -4,6 +4,7 @@ import { useStore } from "@/hooks/useStore";
 import { uploadCsv } from "@/api/upload";
 import toast from "react-hot-toast";
 import { useRef } from "react";
+import { getNextValidDateFormatted } from "@/helper/getNextValidDateFormated";
 
 function getMonthName(dateStr) {
   if (!dateStr) return "";
@@ -44,8 +45,8 @@ export function MonthlyUploadSection({ monitoringReport }) {
 
   const windowInfo = monitoringReport?.window;
   const monthName = getMonthName(windowInfo?.start_date) || new Date().toLocaleString('en-US', { month: 'long' });
-  const monthYear = getMonthYear(windowInfo?.start_date) || new Date().toLocaleString('en-US', { month: 'long' }) + " " + new Date().getFullYear();
-  const dueDate = formatDueDate(windowInfo?.end_date);
+  const monthYear = getNextValidDateFormatted(windowInfo?.start_date) || new Date().toLocaleString('en-US', { month: 'long' }) + " " + new Date().getFullYear();
+  const dueDate = getNextValidDateFormatted(windowInfo?.end_date);
 
   // Upload handler for monthly monitoring CSV
   const handleMonthlyUpload = async (file, onProgress) => {

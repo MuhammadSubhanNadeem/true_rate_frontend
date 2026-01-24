@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 export default function GovTechPlatforms() {
   return (
@@ -79,9 +80,12 @@ export default function GovTechPlatforms() {
               <p className="text-gray-700">Integration method: CSV/SFTP</p>
               <p className="text-gray-700">Trial offer: Free sample analysis</p>
               <div className="w-full h-fit flex items-center justify-center">
-                <button className="common_button_style_to_r px-7 cursor-pointer mt-5">
+                <Link
+                  href="/contact"
+                  className="common_button_style_to_r px-7 cursor-pointer mt-5"
+                >
                   Contact Platform Team
-                </button>
+                </Link>
               </div>
             </div>
           </div>

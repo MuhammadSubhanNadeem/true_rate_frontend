@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 export default function WhatYouGet() {
   const features = [
@@ -55,9 +56,9 @@ export default function WhatYouGet() {
           ))}
         </div>
         <div className="flex justify-center">
-          <button className="common_button_style_to_b px-9">
+          <Link href="/signin" className="common_button_style_to_b px-9">
             Start Free Trial
-          </button>
+          </Link>
         </div>
       </div>
     </section>

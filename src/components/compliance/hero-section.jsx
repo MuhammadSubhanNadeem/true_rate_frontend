@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 export default function HeroSection() {
   return (
@@ -16,9 +17,12 @@ export default function HeroSection() {
               compliance every month, showing which transactions fall validation
               and how much it's costing you.
             </p>
-            <button className="common_button_style_to_b px-12 w-fit cursor-pointer">
+            <Link
+              href="/signin"
+              className="common_button_style_to_b px-12 w-fit cursor-pointer"
+            >
               Run CEDP Check
-            </button>
+            </Link>
           </div>
 
           {/* Right Illustration */}

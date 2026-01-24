@@ -76,9 +76,9 @@ const toMonthParam = (label) => {
   const parsed = parseMonthLabel(label);
   return parsed
     ? `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(
-      2,
-      "0"
-    )}`
+        2,
+        "0",
+      )}`
     : null;
 };
 const getPreviousMonthLabel = (label) => {
@@ -255,8 +255,8 @@ const toSummary = (report, fallbackLabel) => {
     description:
       windowInfo?.start_date && windowInfo?.end_date
         ? `Covering ${new Date(windowInfo.start_date).toLocaleDateString(
-          "en-US"
-        )} to ${new Date(windowInfo.end_date).toLocaleDateString("en-US")}`
+            "en-US",
+          )} to ${new Date(windowInfo.end_date).toLocaleDateString("en-US")}`
         : "Monthly monitoring insights",
     buttonLabel: "View Detailed Report",
     href: null,
@@ -296,7 +296,7 @@ export default function MonitoringDashboard() {
   const lastRequestedMonthRef = useRef(null);
   const lastErrorToastRef = useRef(null);
   const [selectedMonth, setSelectedMonth] = useState(() =>
-    createDefaultMonitoringMonth()
+    createDefaultMonitoringMonth(),
   );
   const [isMonitoringLoading, setIsMonitoringLoading] = useState(false);
   const monitoringReport = apiCall?.monitoring?.monitoring_report;
@@ -374,19 +374,19 @@ export default function MonitoringDashboard() {
 
   const metrics = useMemo(
     () => toMetrics(monitoringReport),
-    [monitoringReport]
+    [monitoringReport],
   );
   const categories = useMemo(
     () => toCategories(monitoringReport),
-    [monitoringReport]
+    [monitoringReport],
   );
   const summary = useMemo(
     () => toSummary(monitoringReport, selectedMonth),
-    [monitoringReport, selectedMonth]
+    [monitoringReport, selectedMonth],
   );
   const nextUpload = useMemo(
     () => toNextUpload(monitoringReport),
-    [monitoringReport]
+    [monitoringReport],
   );
   const noData =
     !isMonitoringLoading &&
@@ -410,27 +410,30 @@ export default function MonitoringDashboard() {
           selectedMonth={selectedMonth}
           setSelectedMonth={setSelectedMonth}
         />
-        {noData && (
+        {noData ? (
           <div className="mb-6 rounded-md border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-700">
             {monitoringError ||
               "No monitoring data is available for the selected month."}
           </div>
+        ) : (
+          <>
+            <MetricsGrid metrics={metrics} isLoading={isMonitoringLoading} />
+            <SavingsCategory categories={categories} />
+            <ReportSection
+              title={summary?.title}
+              description={summary?.description}
+              buttonLabel={summary?.buttonLabel}
+              href={summary?.href}
+              onAction={handleReportClick}
+            />
+            <UploadSection
+              dueText={nextUpload?.dueText}
+              description={nextUpload?.description}
+              ctaLabel={nextUpload?.ctaLabel}
+              onCta={handleUploadClick}
+            />
+          </>
         )}
-        <MetricsGrid metrics={metrics} isLoading={isMonitoringLoading} />
-        <SavingsCategory categories={categories} />
-        <ReportSection
-          title={summary?.title}
-          description={summary?.description}
-          buttonLabel={summary?.buttonLabel}
-          href={summary?.href}
-          onAction={handleReportClick}
-        />
-        <UploadSection
-          dueText={nextUpload?.dueText}
-          description={nextUpload?.description}
-          ctaLabel={nextUpload?.ctaLabel}
-          onCta={handleUploadClick}
-        />
       </div>
     </div>
   );

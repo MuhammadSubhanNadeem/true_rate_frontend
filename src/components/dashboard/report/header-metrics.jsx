@@ -4,7 +4,7 @@ export function HeaderMetrics({ data, reportId, onDownload }) {
   const { score, savingsUSD, savingsBps, transactions, dateRange } = data || {};
 
   const formatCurrency = (val) => {
-    if (val == null) return "--";
+    if (val == null || typeof val !== "number") return "--";
     return new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: "USD",

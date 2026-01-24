@@ -7,22 +7,30 @@ import toast from "react-hot-toast";
 export function LatestReport({ report, isLoading }) {
   const router = useRouter();
 
+  console.log("LatestReport received data:", {
+    score: report?.score,
+    savings_estimate_usd: report?.savings_estimate_usd,
+    price_paid_cents: report?.price_paid_cents,
+    issues: report?.issues,
+    hasIssues: !!report?.issues,
+  });
+
   // Date Logic
   const monthLabel = report?.month_label
     ? report.month_label
     : report?.created_at
-    ? new Date(report.created_at).toLocaleDateString("en-US", {
-        month: "long",
-        year: "numeric",
-      })
-    : "--";
+      ? new Date(report.created_at).toLocaleDateString("en-US", {
+          month: "long",
+          year: "numeric",
+        })
+      : "--";
   const topOptimizations = report?.issues;
 
-  // Score Logic - Use score from list item (already merged in page.jsx)
+  // Score Logic - Use score from report
   const score = report?.score ?? 0;
 
-  // Savings Logic - Use summary_metrics from full report
-  const estSavingsVal = report?.summary_metrics?.estimated_annual_savings_usd;
+  // Estimated Annual Savings Logic - Use savings_estimate_usd from report
+  const estSavingsVal = report?.savings_estimate_usd;
   const estSavings =
     estSavingsVal != null
       ? new Intl.NumberFormat("en-US", {
@@ -32,15 +40,13 @@ export function LatestReport({ report, isLoading }) {
         }).format(estSavingsVal)
       : "$0";
 
-  // Verified Savings Logic
-  const totalSavingsUsd = report?.summary_metrics?.total_savings_usd;
-
+  // Monthly Verified Savings Logic - Use price_paid_cents from report
+  // price_paid_cents is in cents, convert to dollars then divide by 12 for monthly
   let verifiedSavingsVal = 0;
-  if (totalSavingsUsd != null) {
-    verifiedSavingsVal = Number(totalSavingsUsd) / 12;
+  if (report?.price_paid_cents != null) {
+    verifiedSavingsVal = Number(report.price_paid_cents) / 12;
     if (verifiedSavingsVal < 0) verifiedSavingsVal = 0;
   }
-
   const verifiedSavings = new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
@@ -108,9 +114,7 @@ export function LatestReport({ report, isLoading }) {
         <div className="flex flex-col w-full gap-5">
           {/* Report Item */}
           <div className="flex items-center justify-between gap-3 flex-wrap">
-            <p className="text-gray-700 text-sm sm:text-base">
-              TrueRate Score
-            </p>
+            <p className="text-gray-700 text-sm sm:text-base">TrueRate Score</p>
             <p className="text-lg sm:text-xl font-bold text-black flex items-center gap-4">
               <span className="relative w-20 h-2 rounded-2xl bg-accent/20 inline-block overflow-hidden">
                 <span
@@ -152,7 +156,7 @@ export function LatestReport({ report, isLoading }) {
               onClick={() => {
                 if (report?.report_id || report?.id) {
                   router.push(
-                    `/dashboard/report/${report?.report_id || report?.id}`
+                    `/dashboard/report/${report?.report_id || report?.id}`,
                   );
                 } else {
                   toast.error("Report details unavailable");
@@ -190,7 +194,9 @@ export function LatestReport({ report, isLoading }) {
               return (
                 <div className="py-2 px-4 bg-gray-100 flex items-center justify-between rounded-md">
                   <p className="flex gap-3 items-center text-sm text-gray-700">
-                    <span className={`w-2 h-2 rounded-full bg-red-400 ${eachOptimization?.severity === "High" ? "bg-red-400" : eachOptimization?.severity === "Medium" ? "bg-yellow-400" : "bg-green-400"}`} />
+                    <span
+                      className={`w-2 h-2 rounded-full bg-red-400 ${eachOptimization?.severity === "High" ? "bg-red-400" : eachOptimization?.severity === "Medium" ? "bg-yellow-400" : "bg-green-400"}`}
+                    />
                     <span>{eachOptimization?.description}</span>
                   </p>
                   {/* <p className="text-black font-semibold">$21,000/mo</p> */}

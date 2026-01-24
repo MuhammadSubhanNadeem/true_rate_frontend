@@ -147,7 +147,7 @@ export default function MyReports() {
                 res?.items ??
                 (Array.isArray(res) ? res : [])
               );
-            })
+            }),
           );
         } else if (accessToken) {
           promises.push(
@@ -158,7 +158,7 @@ export default function MyReports() {
                 res?.items ??
                 (Array.isArray(res) ? res : [])
               );
-            })
+            }),
           );
         } else {
           promises.push(Promise.resolve([]));
@@ -186,7 +186,7 @@ export default function MyReports() {
               .catch((err) => {
                 console.error("Wizard history fetch failed", err);
                 return [];
-              })
+              }),
           );
         } else {
           promises.push(Promise.resolve([]));
@@ -204,7 +204,7 @@ export default function MyReports() {
         ? reports
             .filter(
               (item) =>
-                (item?.status ?? "").toString().toLowerCase() !== "error"
+                (item?.status ?? "").toString().toLowerCase() !== "error",
             )
             .map((item) => {
               const createdDate = item?.created_at
@@ -249,8 +249,8 @@ export default function MyReports() {
               const actions = [];
               const hasFullPdf = item?.exports?.full_pdf != null;
 
+              actions.push("View Report");
               if (hasFullPdf) {
-                actions.push("View Report");
                 actions.push("Download PDF");
               }
 
@@ -321,7 +321,7 @@ export default function MyReports() {
       const mergedItems = [...normalizedReports, ...normalizedWizard].sort(
         (a, b) => {
           return (b.createdAt || 0) - (a.createdAt || 0);
-        }
+        },
       );
 
       // Always update the report list with current data (even if empty)
@@ -373,7 +373,7 @@ export default function MyReports() {
         // Check store first
         const storeMethods = apiCall?.billing?.paymentMethods;
         const defaultMethod = storeMethods?.find(
-          (m) => m.is_default || m.default
+          (m) => m.is_default || m.default,
         );
 
         if (defaultMethod) {
@@ -404,7 +404,7 @@ export default function MyReports() {
 
       if (!paymentMethodId) {
         toast.error(
-          "No default payment method found. Please add one in Billing."
+          "No default payment method found. Please add one in Billing.",
         );
         return null;
       }
@@ -448,13 +448,13 @@ export default function MyReports() {
       if (apiCall?.reports?.getReportStatus) {
         const res = await apiCall.reports.getReportStatus(
           reportId,
-          XIOGuardToken
+          XIOGuardToken,
         );
-         // console.log(`apiGetReportStatus (via store) for ${reportId}:`, res);
+        // console.log(`apiGetReportStatus (via store) for ${reportId}:`, res);
         return res;
       }
       const res = await apiGetReportStatus(reportId, XIOGuardToken);
-       // console.log(`apiGetReportStatus for ${reportId}:`, res);
+      // console.log(`apiGetReportStatus for ${reportId}:`, res);
       return res;
     } catch (err) {
       console.error("getReportStatus error:", err);
@@ -492,9 +492,9 @@ export default function MyReports() {
 
       // The shared helpers are expected to return blob for file exports; log details
       if (res instanceof Blob) {
-         // console.log(`export ${format} blob for ${reportId}: size=${res.size}, type=${res.type}`);
+        // console.log(`export ${format} blob for ${reportId}: size=${res.size}, type=${res.type}`);
       } else {
-         // console.log(`export ${format} response for ${reportId}:`, res);
+        // console.log(`export ${format} response for ${reportId}:`, res);
       }
       return res;
     } catch (err) {
@@ -547,7 +547,7 @@ export default function MyReports() {
         note: "initiated from UI",
       });
     } else {
-       // console.log("Unhandled action:", action);
+      // console.log("Unhandled action:", action);
     }
   };
 
@@ -747,8 +747,8 @@ export default function MyReports() {
                         action.includes("Purchase")
                           ? "bg-accent hover:bg-accent/90 text-white"
                           : action.includes("View")
-                          ? "bg-accent hover:bg-accent/90 text-white"
-                          : "border border-gray-300 text-gray-700 hover:bg-gray-50"
+                            ? "bg-accent hover:bg-accent/90 text-white"
+                            : "border border-gray-300 text-gray-700 hover:bg-gray-50"
                       }`}
                       onClick={() => handleAction(action, report)}
                     >

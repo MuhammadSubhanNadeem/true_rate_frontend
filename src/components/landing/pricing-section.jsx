@@ -63,7 +63,7 @@ export default function PricingSection() {
             14-day free trial available • Volume-based tiers
           </p>
           <a
-            href="#"
+            href="/pricing"
             className="text-accent hover:text-accent/80 font-semibold text-base"
           >
             See detailed pricing breakdown

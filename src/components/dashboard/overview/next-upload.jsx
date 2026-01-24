@@ -1,5 +1,26 @@
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
+function getNextValidDateFormatted(lastUploadDate) {
+  const lastDate = new Date(lastUploadDate);
+
+  const addedMonthDate = new Date(lastDate);
+  addedMonthDate.setMonth(addedMonthDate.getMonth() + 1);
+
+  const now = new Date();
+
+  let resultDate;
+  if (addedMonthDate > now) {
+    resultDate = addedMonthDate;
+  } else {
+    resultDate = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  }
+
+  return resultDate.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "2-digit",
+  });
+}
 
 export function NextUpload({ lastUploadDate, nextUploadDate }) {
   const formattedLastUpload = lastUploadDate
@@ -10,13 +31,14 @@ export function NextUpload({ lastUploadDate, nextUploadDate }) {
       })
     : "No previous upload";
 
-    const formattedNextUploadDate = nextUploadDate
-    ? new Date(nextUploadDate).toLocaleDateString("en-US", {
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-      })
-    : "No previous upload";
+    // const formattedNextUploadDate = nextUploadDate
+    // ? new Date(nextUploadDate).toLocaleDateString("en-US", {
+    //     month: "long",
+    //     day: "numeric",
+    //     year: "numeric",
+    //   })
+    // : "No previous upload";
+    const formattedNextUploadDate = getNextValidDateFormatted(lastUploadDate) || "No previous upload";
   return (
     <div className="w-full bg-card rounded-lg p-6 border border-border">
       <div className="flex items-center justify-between mb-4">

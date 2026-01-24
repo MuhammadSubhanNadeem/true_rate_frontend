@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function WhoUsesTrueRate() {
   const customers = [
     {
@@ -32,43 +34,47 @@ export default function WhoUsesTrueRate() {
           Who Uses TrueRate
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
-  {customers.map((customer, index) => (
-    <div
-      key={index}
-      className="p-8 bg-white rounded-xl border-2 shadow-md shadow-accent/40 transition flex flex-col"
-    >
-      <h3 className="text-lg font-bold text-gray-900 mb-3">
-        {customer.title}
-      </h3>
-      <p className="text-gray-600 text-sm leading-relaxed mb-4">
-        {customer.description}
-      </p>
-      <div className="mb-4 pb-4 border-b border-gray-200">
-        <p
-          className={
-            customer.details
-              ? "text-lg font-bold text-gray-900 mb-3"
-              : "text-gray-600 text-sm leading-relaxed mb-4"
-          }
-        >
-          {customer.highlight}
-        </p>
-        {customer.details && (
-          <p className="text-gray-600 text-sm">{customer.details}</p>
-        )}
-      </div>
+          {customers.map((customer, index) => (
+            <div
+              key={index}
+              className="p-8 bg-white rounded-xl border-2 shadow-md shadow-accent/40 transition flex flex-col"
+            >
+              <h3 className="text-lg font-bold text-gray-900 mb-3">
+                {customer.title}
+              </h3>
+              <p className="text-gray-600 text-sm leading-relaxed mb-4">
+                {customer.description}
+              </p>
+              <div className="mb-4 pb-4 border-b border-gray-200">
+                <p
+                  className={
+                    customer.details
+                      ? "text-lg font-bold text-gray-900 mb-3"
+                      : "text-gray-600 text-sm leading-relaxed mb-4"
+                  }
+                >
+                  {customer.highlight}
+                </p>
+                {customer.details && (
+                  <p className="text-gray-600 text-sm">{customer.details}</p>
+                )}
+              </div>
 
-      {/* Footer section pinned to bottom */}
-      <div className="mt-auto flex flex-col gap-3">
-        <p className="text-accent font-bold text-lg">{customer.price}</p>
-        <button className="common_button_style_to_b cursor-pointer">
-          Start Free Trial
-        </button>
-      </div>
-    </div>
-  ))}
-</div>
-
+              {/* Footer section pinned to bottom */}
+              <div className="mt-auto flex flex-col gap-3">
+                <p className="text-accent font-bold text-lg">
+                  {customer.price}
+                </p>
+                <Link
+                  href="/signin"
+                  className="common_button_style_to_b cursor-pointer text-center"
+                >
+                  Start Free Trial
+                </Link>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );

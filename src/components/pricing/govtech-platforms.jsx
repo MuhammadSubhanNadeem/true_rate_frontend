@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function GovTechPlatforms() {
   return (
     <section className="w-full bg-gray-50 py-16 px-4 sm:px-6 lg:px-8">
@@ -5,8 +7,12 @@ export default function GovTechPlatforms() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
           {/* Left Content */}
           <div>
-            <h2 className="text-3xl sm:text-4xl font-bold text-black mb-2">GovTech Platforms</h2>
-            <p className="text-gray-600 mb-8">Optimize your platform margin — not per-agency operations.</p>
+            <h2 className="text-3xl sm:text-4xl font-bold text-black mb-2">
+              GovTech Platforms
+            </h2>
+            <p className="text-gray-600 mb-8">
+              Optimize your platform margin — not per-agency operations.
+            </p>
 
             <div className="mb-8">
               <h3 className="text-lg font-bold text-black mb-4">We provide:</h3>
@@ -49,18 +55,25 @@ export default function GovTechPlatforms() {
             </div>
 
             <p className="text-gray-700 mb-8">
-              <span className="font-bold">Why it matters:</span> Effective margin optimization leads to increased
-              revenue.
+              <span className="font-bold">Why it matters:</span> Effective
+              margin optimization leads to increased revenue.
             </p>
 
             <div className="bg-white border border-gray-200 rounded-lg p-6 mb-6">
-              <h4 className="text-lg font-bold text-black mb-4">Pricing Details</h4>
+              <h4 className="text-lg font-bold text-black mb-4">
+                Pricing Details
+              </h4>
               <p className="text-gray-700 mb-2">$5K–$15K/month (flat)</p>
               <p className="text-gray-700 mb-2">Integration method: CSV/SFTP</p>
-              <p className="text-gray-700 mb-6">Trial offer: Free sample analysis</p>
-              <button className="w-full bg-orange-600 hover:bg-orange-700 text-white font-semibold py-2 px-4 rounded transition-colors">
+              <p className="text-gray-700 mb-6">
+                Trial offer: Free sample analysis
+              </p>
+              <Link
+                href="/contact"
+                className="w-full bg-orange-600 hover:bg-orange-700 text-white font-semibold py-2 px-4 rounded transition-colors"
+              >
                 Contact Platform Team
-              </button>
+              </Link>
             </div>
           </div>
 
@@ -75,5 +88,5 @@ export default function GovTechPlatforms() {
         </div>
       </div>
     </section>
-  )
+  );
 }

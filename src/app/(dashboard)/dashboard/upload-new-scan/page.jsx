@@ -45,14 +45,21 @@ export default function Page() {
     <div className="min-h-screen bg-gray-100 p-4 md:p-6 lg:p-8 w-full">
       <div className="w-full mx-auto">
         <HeaderSection />
+
+        {/* Top Row: Upload CSV File + Monthly Upload */}
         <section className="mb-8 sm:mb-12">
-          <UploadMethods />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Upload CSV File */}
+            <UploadMethods />
+
+            {/* Monthly Upload */}
+            <MonthlyUploadSection monitoringReport={monitoringReport} />
+          </div>
         </section>
-        <section className="mb-8 sm:mb-12">
-          <ConnectionStatus />
-        </section>
+
+        {/* Bottom: Connect Stripe */}
         <section>
-          <MonthlyUploadSection monitoringReport={monitoringReport} />
+          <ConnectionStatus />
         </section>
       </div>
     </div>

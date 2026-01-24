@@ -80,58 +80,38 @@ export default function OverviewPage() {
         let latestReportMerged = null;
         const reportsList = reportsData?.items || [];
         setTotalAvailableReports(reportsList?.length || 0);
-        // console.log("📋 Reports List Length:", reportsList.length);
-        // console.log("📋 First Report:", reportsList[0]);
 
         if (reportsList.length > 0) {
           const listItem = reportsList[0];
           const latestId = listItem.report_id || listItem.id;
 
-          // console.log("🔍 Fetching full report for ID:", latestId);
-
-          // Set initial state with loading flag
-          setApiCall((prev) => ({
-            ...prev,
-            monitoring: {
-              ...prev.monitoring,
-              metrics: monitoringData,
-              recentReports: reportsList,
-              latestReport: listItem,
-              uploadHistory: historyData,
-              activities: activityData,
-              fullReportLoading: true,
-            },
-          }));
-
           try {
+            // Fetch full report to get issues/optimization opportunities
             const detailRes = await getPortalReport(latestId, accessToken);
             const fullReport = detailRes?.data || detailRes;
 
-            // console.log("✅ Full Report Response:", fullReport);
-
-            // Merge: Use score from list item, summary_metrics from full report
+            // Merge: Keep score, savings, and price from list, get issues from full report
             latestReportMerged = {
-              ...fullReport,
-              score: listItem.score,
-              created_at: listItem.created_at || fullReport.created_at,
-              month_label: listItem.month_label || fullReport.month_label,
+              ...listItem, // Start with list item (has score, savings_estimate_usd, price_paid_cents)
+              issues: fullReport?.issues || listItem.issues || [], // Get issues from full report
+              report_id: listItem.report_id || listItem.id,
             };
-
-            // console.log("🔀 Merged Report:", latestReportMerged);
           } catch (err) {
             console.error("❌ Failed to fetch full report details:", err);
+            // Fallback to list item if detail fetch fails
             latestReportMerged = listItem;
-            // console.log("⚠️ Using list item as fallback:", latestReportMerged);
           }
-        } else {
-          // console.log("⚠️ No reports found in list");
         }
 
-        // console.log("📊 Final Metrics:", monitoringData);
-        // console.log("📋 Final Reports List:", reportsList);
-        // console.log("📄 Final Latest Report:", latestReportMerged);
+        console.log("📄 Merged Report Data:", {
+          score: latestReportMerged?.score,
+          savings_estimate_usd: latestReportMerged?.savings_estimate_usd,
+          price_paid_cents: latestReportMerged?.price_paid_cents,
+          issues: latestReportMerged?.issues,
+          hasIssues: !!latestReportMerged?.issues,
+        });
 
-        // Update global state with final merged data
+        // Update global state with data (single update with all merged data)
         setApiCall((prev) => ({
           ...prev,
           monitoring: {
@@ -221,7 +201,7 @@ export default function OverviewPage() {
   const activities = apiCall?.monitoring?.activities?.items || [];
 
   const nextUploadDate = uploadHistory.end_date || null;
-  const lastUploadDate = uploadHistory.start_date || null;
+  const lastUploadDate = latestReport?.created_at || null;
 
   return (
     <main className="min-h-screen bg-gray-100 p-4 md:p-6 lg:p-8 w-full">
@@ -244,18 +224,22 @@ export default function OverviewPage() {
             value={compliance.health_score || "0"}
             trend={
               compliance.health_score && compliance.previous_health_score
-                ? `${compliance.health_score - compliance.previous_health_score >
-                  0
-                  ? "+"
-                  : ""
-                }${compliance.health_score - compliance.previous_health_score
-                }`
+                ? `${
+                    compliance.health_score - compliance.previous_health_score >
+                    0
+                      ? "+"
+                      : ""
+                  }${
+                    compliance.health_score - compliance.previous_health_score
+                  }`
                 : "N/A"
             }
-            trendType={compliance?.health_score && compliance?.previous_health_score ?
-              compliance.health_score - compliance.previous_health_score > 0
-                ? "positive"
-                : "negative" : "neutral"
+            trendType={
+              compliance?.health_score && compliance?.previous_health_score
+                ? compliance.health_score - compliance.previous_health_score > 0
+                  ? "positive"
+                  : "negative"
+                : "neutral"
             }
             boxColor="bg-gray-200"
             width={18}
@@ -272,11 +256,17 @@ export default function OverviewPage() {
             trend={
               kpis.realized_savings_bps
                 ? `${kpis.realized_savings_bps > 0 ? "+" : ""}${Math.round(
-                  kpis.realized_savings_bps
-                )} bps`
+                    kpis.realized_savings_bps,
+                  )} bps`
                 : "N/A"
             }
-            trendType={kpis?.realized_savings_bps ? (kpis.realized_savings_bps > 0 ? "positive" : "neutral") : "neutral"}
+            trendType={
+              kpis?.realized_savings_bps
+                ? kpis.realized_savings_bps > 0
+                  ? "positive"
+                  : "neutral"
+                : "neutral"
+            }
             boxColor="bg-green-100/80"
             width={14}
             height={14}
@@ -292,14 +282,16 @@ export default function OverviewPage() {
             trend={
               kpis.processing_rate_bps && kpis.baseline_rate_bps
                 ? `${Math.abs(
-                  (kpis.processing_rate_bps - kpis.baseline_rate_bps) / 100
-                ).toFixed(2)}%`
+                    (kpis.processing_rate_bps - kpis.baseline_rate_bps) / 100,
+                  ).toFixed(2)}%`
                 : "N/A"
             }
-            trendType={kpis?.processing_rate_bps && kpis?.baseline_rate_bps ?
-              kpis.processing_rate_bps - kpis.baseline_rate_bps > 0
-                ? "positive"
-                : "negative" : "neutral"
+            trendType={
+              kpis?.processing_rate_bps && kpis?.baseline_rate_bps
+                ? kpis.processing_rate_bps - kpis.baseline_rate_bps > 0
+                  ? "positive"
+                  : "negative"
+                : "neutral"
             }
             boxColor="bg-blue-100"
             width={16}
@@ -311,18 +303,22 @@ export default function OverviewPage() {
             value={compliance.health_score || "0"}
             trend={
               compliance.health_score && compliance.previous_health_score
-                ? `${compliance.health_score - compliance.previous_health_score >
-                  0
-                  ? "+"
-                  : ""
-                }${compliance.health_score - compliance.previous_health_score
-                }`
+                ? `${
+                    compliance.health_score - compliance.previous_health_score >
+                    0
+                      ? "+"
+                      : ""
+                  }${
+                    compliance.health_score - compliance.previous_health_score
+                  }`
                 : "N/A"
             }
-            trendType={compliance?.health_score && compliance?.previous_health_score ?
-              compliance.health_score - compliance.previous_health_score > 0
-                ? "positive"
-                : "negative" : "neutral"
+            trendType={
+              compliance?.health_score && compliance?.previous_health_score
+                ? compliance.health_score - compliance.previous_health_score > 0
+                  ? "positive"
+                  : "negative"
+                : "neutral"
             }
             boxColor="bg-accent/13"
             width={18}
@@ -355,7 +351,7 @@ export default function OverviewPage() {
         </div>
 
         {/* Performance Trend */}
-        <PerformanceTrend metricsData={metrics} />
+        {/* <PerformanceTrend metricsData={metrics} /> */}
       </div>
     </main>
   );

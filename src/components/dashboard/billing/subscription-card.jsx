@@ -71,7 +71,26 @@ export function SubscriptionCard({ subscription, isPlanSubscribed }) {
       nextBillingDate = addMonths(activationDate, 1);
     }
   }
-  const nextBilling = nextBillingDate || subscription?.next_billing_at || null;
+
+  function getNextBillingDate(nextBillingDate) {
+    const today = new Date();
+    console.log(nextBillingDate ,"donasdasdsad", new Date(activatedAt),"asdsad", activatedAt, today);
+    
+    let date = nextBillingDate ? new Date(nextBillingDate) : null;
+
+    if (date && date > today) {
+      return date;
+    }
+
+    // set next month 1st date
+    const nextMonthFirst = new Date(
+      today.getFullYear(),
+      today.getMonth() + 1,
+      1,
+    );
+    return nextMonthFirst;
+  }
+  const nextBilling = getNextBillingDate(nextBillingDate);
 
   return (
     <Card className="border border-gray-200 bg-white p-6 sm:p-8">

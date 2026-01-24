@@ -69,27 +69,27 @@ export function RecentActivity({ activities = [] }) {
     activities.length > 0
       ? activities
       : [
-          {
-            id: "mock1",
-            title: "October monitoring report generated",
-            timestamp: new Date(Date.now() - 7200000).toISOString(),
-            description: "Your monthly report is ready.",
-            metadata: { category: "report" },
-          },
-          {
-            id: "mock2",
-            title: "September CSV uploaded successfully",
-            timestamp: new Date(Date.now() - 259200000).toISOString(),
-            description: "Upload completed successfully.",
-            metadata: { category: "system" },
-          },
-          {
-            id: "mock3",
-            title: "Monthly monitoring fee processed",
-            timestamp: new Date(Date.now() - 604800000).toISOString(),
-            description: "Payment processed for $100.",
-            metadata: { category: "billing" },
-          },
+          // {
+          //   id: "mock1",
+          //   title: "October monitoring report generated",
+          //   timestamp: new Date(Date.now() - 7200000).toISOString(),
+          //   description: "Your monthly report is ready.",
+          //   metadata: { category: "report" },
+          // },
+          // {
+          //   id: "mock2",
+          //   title: "September CSV uploaded successfully",
+          //   timestamp: new Date(Date.now() - 259200000).toISOString(),
+          //   description: "Upload completed successfully.",
+          //   metadata: { category: "system" },
+          // },
+          // {
+          //   id: "mock3",
+          //   title: "Monthly monitoring fee processed",
+          //   timestamp: new Date(Date.now() - 604800000).toISOString(),
+          //   description: "Payment processed for $100.",
+          //   metadata: { category: "billing" },
+          // },
         ];
 
   return (

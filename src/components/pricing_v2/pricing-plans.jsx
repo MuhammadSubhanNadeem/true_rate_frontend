@@ -1,7 +1,9 @@
 "use client";
 import React from "react";
+import { useRouter } from "next/navigation";
 
 export default function PricingPlans() {
+  const router = useRouter();
   const CheckIcon = () => (
     <svg
       className="w-5 h-5 text-green-500 shrink-0"
@@ -205,6 +207,13 @@ export default function PricingPlans() {
               {/* Button */}
               {plan.buttonText && (
                 <button
+                  onClick={() => {
+                    if (plan.buttonText === "Run Free Preview") {
+                      router.push("/signin");
+                    } else if (plan.buttonText === "Contact Platform Team") {
+                      router.push("/contact");
+                    }
+                  }}
                   className="common_button_style_to_r w-full cursor-pointer"
                 >
                   {plan.buttonText}

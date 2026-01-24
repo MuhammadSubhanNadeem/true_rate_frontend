@@ -69,7 +69,7 @@ export function UploadMethods() {
       // ENDPOINT: POST /api/v1/wizard/session
       const sessionResult = await apiCall.upload.createWizardSession(
         user.merchant_id,
-        "preview"
+        "preview",
       );
 
       if (!sessionResult?.sessionId) {
@@ -88,7 +88,7 @@ export function UploadMethods() {
         sessionResult.sessionId,
         user.merchant_id,
         uploadedFile,
-        null
+        null,
       );
 
       if (uploadResult) {
@@ -124,7 +124,7 @@ export function UploadMethods() {
       // ENDPOINT: GET /api/v1/wizard/ingest/status/{session_id}
       const statusData = await apiCall.upload.getWizardStatus(
         sessionId,
-        user.merchant_id
+        user.merchant_id,
       );
 
       if (statusData) {
@@ -170,105 +170,42 @@ export function UploadMethods() {
         const traceId = error?.meta?.trace_id || "N/A";
         toast.error(`Processing failed (Ref: ${traceId})`);
       },
-    }
+    },
   );
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-      {/* Connect/Disconnect Stripe - Check connection status */}
-      {apiCall?.account?.stripe_connection &&
-      apiCall?.account?.stripe_connection?.connected ? (
-        // Stripe is connected - show disconnect option
-        <div className="bg-white border border-gray-200 rounded-lg p-6 sm:p-8">
-          <div className="flex items-start justify-between mb-6">
-            <div>
-              <div className="w-11 h-11 flex items-center justify-center mb-5 bg-green-500/15 rounded-md">
-                <Image
-                  src={"/dashboard/upload/chain.svg"}
-                  width={18}
-                  height={18}
-                  alt="Stripe Icon"
-                />
-              </div>
-              <h3 className="text-lg sm:text-xl font-semibold text-black mb-2">
-                Stripe Connected
-              </h3>
-              <p className="text-sm sm:text-base text-gray-700 mb-2">
-                ✓ Account:{" "}
-                {apiCall.account.stripe_connection.account_id?.substring(0, 15)}
-                ...
-              </p>
-              <p className="text-xs text-gray-500 mb-6">
-                Last synced:{" "}
-                {apiCall.account.stripe_connection.last_synced_at
-                  ? new Date(
-                      apiCall.account.stripe_connection.last_synced_at
-                    ).toLocaleDateString()
-                  : "Recently"}
-              </p>
-            </div>
+    // Upload CSV - Original UI with integrated logic
+    <div className="bg-white border border-gray-200 rounded-lg p-6 sm:p-8">
+      <div className="flex items-start justify-between mb-6">
+        <div>
+          <div className="w-11 h-11 flex items-center justify-center mb-5 bg-blue-500/15 rounded-md">
+            <Image
+              src={"/dashboard/upload/csv.svg"}
+              width={18}
+              height={18}
+              alt="Upload Icon"
+            />
           </div>
-          <button
-            onClick={() => {
-              if (apiCall?.account?.disconnectStripeHandler) {
-                apiCall.account.disconnectStripeHandler();
-              }
-            }}
-            className="w-full h-12 text-red-500 font-bold border-2 border-red-500 rounded-md hover:bg-red-500/10 transition-colors duration-150 cursor-pointer"
-          >
-            Disconnect Stripe
-          </button>
+          <h3 className="text-lg sm:text-xl font-semibold text-black mb-2">
+            Upload CSV File
+          </h3>
+          <p className="text-sm sm:text-base text-gray-700 mb-6">
+            Works with any processor
+          </p>
         </div>
-      ) : (
-        // Stripe not connected - show connect option
-        <UploadOptionCard
-          icon="/dashboard/upload/chain.svg"
-          title="Connect Stripe (Recommended)"
-          description="Automatic analysis in 60 seconds"
-          actionLabel="Connect Stripe Account"
-          action={() => {
-            if (apiCall?.account?.connectStripeHandler) {
-              apiCall.account.connectStripeHandler();
-            } else {
-              // console.log("Connect Stripe");
-            }
-          }}
-        />
-      )}
-
-      {/* Upload CSV - Original UI with integrated logic */}
-      <div className="bg-white border border-gray-200 rounded-lg p-6 sm:p-8">
-        <div className="flex items-start justify-between mb-6">
-          <div>
-            <div className="w-11 h-11 flex items-center justify-center mb-5 bg-blue-500/15 rounded-md">
-              <Image
-                src={"/dashboard/upload/csv.svg"}
-                width={18}
-                height={18}
-                alt="Upload Icon"
-              />
-            </div>
-            <h3 className="text-lg sm:text-xl font-semibold text-black mb-2">
-              Upload CSV File
-            </h3>
-            <p className="text-sm sm:text-base text-gray-700 mb-6">
-              Works with any processor
-            </p>
-          </div>
-        </div>
-
-        <FileUploadArea
-          ref={fileInputRef}
-          title="Choose File or drag & drop"
-          subtitle=""
-          setFile={setFile}
-          uploadCsvApiHandler={handleUpload}
-        />
-
-        <p className="text-xs sm:text-sm text-gray-700 mt-4">
-          Supports .csv, max size 10MB
-        </p>
       </div>
+
+      <FileUploadArea
+        ref={fileInputRef}
+        title="Choose File or drag & drop"
+        subtitle=""
+        setFile={setFile}
+        uploadCsvApiHandler={handleUpload}
+      />
+
+      <p className="text-xs sm:text-sm text-gray-700 mt-4">
+        Supports .csv, max size 25MB
+      </p>
     </div>
   );
 }
