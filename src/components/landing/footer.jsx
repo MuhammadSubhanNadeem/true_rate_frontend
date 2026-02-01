@@ -43,14 +43,14 @@ export default function Footer() {
                   item === "CEDP Compliance"
                     ? "/compliance"
                     : item === "How it works"
-                    ? "/"
-                    : item === "Solutions"
-                    ? "/solutions"
-                    : item === "Pricing Plans"
-                    ? "/pricing"
-                    : item === "FAQ"
-                    ? "/faq"
-                    : "#";
+                      ? "/"
+                      : item === "Solutions"
+                        ? "/solutions"
+                        : item === "Pricing Plans"
+                          ? "/pricing"
+                          : item === "FAQ"
+                            ? "/faq"
+                            : "#";
 
                 const isActive = pathname === href;
 
@@ -74,18 +74,27 @@ export default function Footer() {
           <div>
             <h4 className="font-semibold text-gray-900 mb-4">Resources</h4>
             <ul className="space-y-2 text-sm">
-              {["Help Center", "Documentation"].map((item, i) => (
-                <li key={i}>
-                  <Link
-                    href="#"
-                    className={`hover:text-accent transition ${
-                      pathname === "#" ? "text-accent" : ""
-                    }`}
-                  >
-                    {item}
-                  </Link>
-                </li>
-              ))}
+              {["Help Center", "Documentation"].map((item, i) => {
+                const href =
+                  item === "Help Center"
+                    ? "/faq#help-center"
+                    : item === "Documentation"
+                      ? "/scan"
+                      : "#";
+                const isActive = pathname === href;
+                return (
+                  <li key={i}>
+                    <Link
+                      href={href}
+                      className={`hover:text-accent transition ${
+                        isActive ? "text-accent" : ""
+                      }`}
+                    >
+                      {item}
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           </div>
 
@@ -103,10 +112,12 @@ export default function Footer() {
                   item === "Contact Us"
                     ? "/contact"
                     : item === "Terms & Conditions"
-                    ? "/terms-of-service"
-                    : item === "Privacy Policy"
-                    ? "/privacy-policy"
-                    : "#";
+                      ? "/terms-of-service"
+                      : item === "Privacy Policy"
+                        ? "/privacy-policy"
+                        : item === "About Us"
+                          ? "/solutions"
+                          : "#";
                 const isActive = pathname === href;
 
                 return (

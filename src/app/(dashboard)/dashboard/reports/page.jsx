@@ -75,7 +75,7 @@ export default function MyReports() {
     }
   }, [showCalendar]);
 
-  const PAGE_SIZE = 3;
+  const PAGE_SIZE = 6;
 
   // Set page title
   useEffect(() => {
@@ -249,10 +249,10 @@ export default function MyReports() {
               const actions = [];
               const hasFullPdf = item?.exports?.full_pdf != null;
 
-              actions.push("View Report");
               if (hasFullPdf) {
                 actions.push("Download PDF");
               }
+              actions.push("View Report");
 
               return {
                 raw: item,
@@ -592,7 +592,7 @@ export default function MyReports() {
                 </div>
               )}
             </div>
-            <button
+            {/* <button
               onClick={() => router.push("/dashboard/upload-new-scan")}
               className="bg-accent hover:bg-accent/90 text-white px-4 py-2 rounded-md cursor-pointer flex items-center gap-2 text-sm w-full sm:w-auto justify-center"
             >
@@ -603,7 +603,7 @@ export default function MyReports() {
                 />
               </svg>
               Upload New Scan
-            </button>
+            </button> */}
           </div>
         </div>
 
@@ -647,117 +647,95 @@ export default function MyReports() {
           </div>
         </div>
 
-        {/* Reports Cards */}
-        <div className="space-y-6 mb-8">
+        {/* Reports Table */}
+        <div className="mb-8">
           {hasReports ? (
-            reportList.map((report) => (
-              <div
-                key={report.id}
-                className="border border-gray-200 rounded-lg p-4 sm:p-6 bg-white hover:shadow-md transition-all duration-150"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-4">
-                  <div className="flex-1">
-                    <h3 className="text-lg font-semibold text-gray-900 mb-3">
-                      {report.month}
-                    </h3>
-                    {report.metrics ? (
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-3">
-                        <div>
-                          <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">
-                            Total Transactions
-                          </p>
-                          <p className="text-xl sm:text-2xl font-bold text-gray-900">
-                            {report.metrics.totalTransactions != null
-                              ? report.metrics.totalTransactions.toLocaleString()
-                              : "--"}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">
-                            Flagged Transactions
-                          </p>
-                          <p className="text-xl sm:text-2xl font-bold text-gray-900">
-                            {report.metrics.flaggedTransactions != null
-                              ? report.metrics.flaggedTransactions.toLocaleString()
-                              : "--"}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">
-                            Potential Savings
-                          </p>
-                          <p className="text-xl sm:text-2xl font-bold text-accent">
-                            {formatCurrency(report.metrics.potentialSavingsUsd)}
-                          </p>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="flex flex-col sm:flex-row sm:items-baseline gap-8 mb-3">
-                        <div>
-                          <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">
-                            {report.isWizard
-                              ? "Transactions Analyzed"
-                              : "Score"}
-                          </p>
-                          <p className="text-xl sm:text-2xl font-bold text-gray-900">
+            <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead className="bg-gray-50 border-b border-gray-200">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Month
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Score
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Savings
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Status
+                      </th>
+                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    {reportList.map((report) => (
+                      <tr
+                        key={report.id}
+                        className="hover:bg-gray-50 transition-colors"
+                      >
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm font-semibold text-gray-900">
+                            {report.month}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm font-bold text-gray-900">
                             {report.score}
                             {!report.isWizard && (
                               <span>{report.score === "--" ? "" : "/100"}</span>
                             )}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">
-                            {report.isWizard ? "Volume USD" : "Savings"}
-                          </p>
-                          <p className="text-xl sm:text-2xl font-bold text-accent">
-                            {report.savings}
-                          </p>
-                        </div>
-                        {report.badge && !report.isWizard && (
-                          <div className="text-sm text-gray-500 sm:ml-4 sm:mt-2">
-                            {report.badge}
                           </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div
-                      className={`px-3 py-1 rounded-full text-xs font-medium ${report.statusColor} w-fit`}
-                    >
-                      {report.status}
-                    </div>
-                    {/* <button
-                      onClick={() =>
-                        getReportStatus(report.raw?.id ?? report.id)
-                      }
-                      title="Check status (logs only)"
-                      className="text-xs text-gray-500 hover:text-gray-700 px-2 py-1"
-                    >
-                      Check Status
-                    </button> */}
-                  </div>
-                </div>
-                <div className="flex flex-col sm:flex-row gap-3 sm:justify-end">
-                  {report.actions.map((action, idx) => (
-                    <button
-                      key={`${report.id}-${idx}`}
-                      className={`px-5 py-2.5 rounded-md cursor-pointer font-medium text-sm transition-colors ${
-                        action.includes("Purchase")
-                          ? "bg-accent hover:bg-accent/90 text-white"
-                          : action.includes("View")
-                            ? "bg-accent hover:bg-accent/90 text-white"
-                            : "border border-gray-300 text-gray-700 hover:bg-gray-50"
-                      }`}
-                      onClick={() => handleAction(action, report)}
-                    >
-                      {action}
-                    </button>
-                  ))}
-                </div>
+                          <div className="text-xs text-gray-500">
+                            {report.isWizard
+                              ? "Transactions Analyzed"
+                              : "Score"}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm font-bold text-accent">
+                            {report.savings}
+                          </div>
+                          <div className="text-xs text-gray-500">
+                            {report.isWizard ? "Volume USD" : "Savings"}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span
+                            className={`px-3 py-1 inline-flex text-xs leading-5 font-medium rounded-full ${report.statusColor}`}
+                          >
+                            {report.status}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                          <div className="flex flex-col sm:flex-row gap-2 sm:justify-end">
+                            {report.actions.map((action, idx) => (
+                              <button
+                                key={`${report.id}-${idx}`}
+                                className={`px-4 py-2 rounded-md cursor-pointer font-medium text-sm transition-colors ${
+                                  action.includes("Purchase")
+                                    ? "bg-accent hover:bg-accent/90 text-white"
+                                    : action.includes("View")
+                                      ? "bg-accent hover:bg-accent/90 text-white"
+                                      : "border border-gray-300 text-gray-700 hover:bg-gray-50"
+                                }`}
+                                onClick={() => handleAction(action, report)}
+                              >
+                                {action}
+                              </button>
+                            ))}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            ))
+            </div>
           ) : (
             <div className="border border-gray-200 rounded-lg p-6 sm:p-10 bg-white text-center text-gray-700 text-sm sm:text-base">
               There is No report found.

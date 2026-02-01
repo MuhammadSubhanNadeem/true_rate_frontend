@@ -7,24 +7,23 @@ import {
 import Link from "next/link";
 
 export default function FAQTrialsDemo() {
-const items = [
-  {
-    id: "item-1",
-    question: "What's included in the free trial?",
-    ans: "14 days of full access including automated monthly analysis for Stripe users, sample analysis for CSV customers, and full dashboard visibility and alerts.",
-  },
-  {
-    id: "item-2",
-    question: "How do demos work for Enterprise or Platform accounts?",
-    ans: "TrueRate runs a free sample analysis on 1–3 months of your historical data, providing a summary report with key findings, estimated savings, and ROI potential.",
-  },
-  {
-    id: "item-3",
-    question: "Can we start with a one-time analysis?",
-    ans: "Yes. You can run a one-time diagnostic using a single CSV upload. If you continue with monthly monitoring, your baseline data carries forward.",
-  },
-];
-
+  const items = [
+    {
+      id: "item-1",
+      question: "What's included in the free trial?",
+      ans: "14 days of full access including automated monthly analysis for Stripe users, sample analysis for CSV customers, and full dashboard visibility and alerts.",
+    },
+    {
+      id: "item-2",
+      question: "How do demos work for Enterprise or Platform accounts?",
+      ans: "TrueRate runs a free sample analysis on 1–3 months of your historical data, providing a summary report with key findings, estimated savings, and ROI potential.",
+    },
+    {
+      id: "item-3",
+      question: "Can we start with a one-time analysis?",
+      ans: "Yes. You can run a one-time diagnostic using a single CSV upload. If you continue with monthly monitoring, your baseline data carries forward.",
+    },
+  ];
 
   return (
     <div className="w-full max-w-6xl mx-auto px-4 md:px-6 py-8">
@@ -60,7 +59,7 @@ const items = [
       </Accordion>
 
       {/* ✅ Keeping your "Need Help?" section unchanged */}
-      <div className="bg-background rounded-lg py-4 md:py-6">
+      <div id="help-center" className="bg-background rounded-lg py-4 md:py-6">
         <h3 className="text-lg font-bold mb-3 text-black">Need Help?</h3>
         <p className="text-sm text-gray-700 mb-4">
           Email:{" "}

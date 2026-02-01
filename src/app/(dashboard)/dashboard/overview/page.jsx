@@ -334,7 +334,7 @@ export default function OverviewPage() {
           </div>
 
           {/* Middle Column (QuickActions + NextUpload side by side) */}
-          <div className="xl:col-span-2 space-y-6">
+          {/* <div className="xl:col-span-2 space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <QuickActions totalAvailableReports={totalAvailableReports} />
               <NextUpload
@@ -343,11 +343,9 @@ export default function OverviewPage() {
               />
             </div>
           </div>
-
-          {/* Right Column */}
           <div className="space-y-6">
             <RecentActivity activities={activities} />
-          </div>
+          </div> */}
         </div>
 
         {/* Performance Trend */}
